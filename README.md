@@ -14,4 +14,8 @@ export CTRADER_REFRESH_TOKEN=...     # first run only, from the app's Playground
 python3 -m kurumi.ctrader refresh    # optional: force a refresh, prints the new expiry
 python3 -m kurumi.ctrader accounts   # lists your accounts -> copy ctidTraderAccountId of the DEMO one into CTRADER_ACCOUNT_ID
 python3 -m kurumi.ctrader            # read-only smoke test: account, equity, EURUSD spec/price/candles. Places nothing.
+
+python3 -m kurumi.test_backtest      # offline self-test: backtester + strategies
+python3 -m kurumi.backtest fetch 5   # download ~5 years of history for the 7 majors into data/ (read-only, paced)
+python3 -m kurumi.backtest           # run all strategies through the gate (or name some: ... backtest rsi_bb)
 ```

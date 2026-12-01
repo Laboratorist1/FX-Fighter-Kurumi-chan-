@@ -136,19 +136,29 @@ class CTrader:
         return self._call(2116, self._acc(symbolId=[self.symbol_id(name)]))["symbol"][0]
 
     def candles(self, name, period="H1", count=200):
-        """Completed bars only, oldest first: dicts with time (unix s), o, h, l, c, volume."""
+        """Last `count` completed bars, oldest first: dicts with time (bar open, unix s), o, h, l, c, volume."""
+        now = int(time.time())
+        return self.history(name, period, now - (count + 5) * PERIODS[period][1] * 60, now)[-count:]
+
+    def history(self, name, period, start, end, chunk=1000):
+        """Completed bars between unix seconds start..end, oldest first. Pages in windows of `chunk` bars;
+        halves the window whenever the server says hasMore (its per-response cap isn't documented)."""
         enum, minutes = PERIODS[period]
-        now = int(time.time() * 1000)
-        r = self._call(2137, self._acc(symbolId=self.symbol_id(name), period=enum,
-                                       fromTimestamp=now - (count + 5) * minutes * 60_000, toTimestamp=now))
-        bars = []
-        for b in r.get("trendbar", []):
-            low, t = b["low"], b["utcTimestampInMinutes"] * 60
-            if (t + minutes * 60) * 1000 > now:
-                continue  # still forming
-            bars.append({"time": t, "volume": b["volume"], "l": low / PRICE, "o": (low + b.get("deltaOpen", 0)) / PRICE,
-                         "h": (low + b.get("deltaHigh", 0)) / PRICE, "c": (low + b.get("deltaClose", 0)) / PRICE})
-        return bars[-count:]
+        sid, step, now, bars, t = self.symbol_id(name), minutes * 60, time.time(), {}, start
+        while t < end:
+            e = min(end, t + chunk * step)
+            r = self._call(2137, self._acc(symbolId=sid, period=enum, fromTimestamp=t * 1000, toTimestamp=e * 1000))
+            if r.get("hasMore") and chunk > 1:
+                chunk //= 2
+                continue
+            for b in r.get("trendbar", []):
+                low, bt = b["low"], b["utcTimestampInMinutes"] * 60
+                if bt + step <= now:  # skip the bar still forming
+                    bars[bt] = {"time": bt, "volume": b["volume"], "l": low / PRICE, "o": (low + b.get("deltaOpen", 0)) / PRICE,
+                                "h": (low + b.get("deltaHigh", 0)) / PRICE, "c": (low + b.get("deltaClose", 0)) / PRICE}
+            t = e
+            time.sleep(0.3)  # ponytail: fixed pacing, well under any sane rate limit; Pepperstone may restrict "unreasonable" traffic
+        return [bars[k] for k in sorted(bars)]
 
     def price(self, name, timeout=10):
         """Current bid/ask from the first spot event carrying both."""

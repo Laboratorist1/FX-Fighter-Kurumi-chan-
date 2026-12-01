@@ -243,3 +243,17 @@ Read 2026-10-13: Client T&Cs, Risk Disclosure, Order Execution Policy (also copy
 - Before Phase 3: a new Playground token with scope **trading** (the current one is `accounts`, read-only), then `refresh` to bootstrap it.
 - First demo trade: confirm whether the $3/lot commission is per side or round turn (deal `commission` fields).
 - Typical-spread floor for the 2× spread rule (spreads seen: 0.0–0.2 pip on EURUSD).
+
+## Phase 2 status (2026-12-01)
+- `kurumi/strategies.py`: `ema_cross` (H4), `donchian` (H1, H4), `rsi_bb` (H1). Parameters chosen as standard defaults, **not tuned**:
+  EMA 20/50, SL 2×ATR(14), TP 2R · Donchian 20, SL 2×ATR, TP 2R (ATR stop instead of the opposite channel, which is often far wider) ·
+  RSI(14) < 30 / > 70 outside Bollinger(20, 2), SL 1.5×ATR, TP the middle band; "ranging" = EMA50 moved < 0.5 ATR over 10 bars.
+- `kurumi/backtest.py`: history paged from cTrader (`hasMore` → halve the window), cached in `data/`. Fills modelled like the executor
+  (next-bar open, buy at ask, SL/TP as distances from the fill), same-bar SL+TP counts as SL, gaps fill at the open, plus SL slippage,
+  commission (both sides), swap (from the symbol, Wed ×3). Signals inside `risk.in_rollover` are skipped.
+- Session = best in-sample PF among all/asia/london/ny/overlap (UTC hours, DST ignored), then checked out-of-sample (last 30% of bars).
+- Gate as proposed: PF ≥ 1.3 in-sample, ≥ 1.2 out-of-sample. **Interpretation to confirm:** "≥ 100 trades" is applied to the in-sample part.
+- **Assumptions to confirm or measure:** spread 0.5 pip on every major, SL slippage 0.5 pip, trendbars are bid prices.
+  Only USD pairs (no crosses: those need a conversion rate).
+- Offline self-test passes (`python -m kurumi.test_backtest`). **Not yet run on real history.**
+- Not started: 2b news study.
