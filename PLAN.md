@@ -1,5 +1,10 @@
 # FX Fighter Kurumi-chan — Plan
 
+> **Status (2026-12-01): strategy search stopped by owner decision.** 9 pre-registered strategy families on 7 majors over 10 years,
+> none passed the backtest gate (see the trial log). Phases 0–2 are working infrastructure: approval bridge (Phase 0), cTrader client
+> with token refresh and risk engine (Phase 1), bias-checked backtester and history/rates download (Phase 2). Phase 3 not started.
+> To resume: add a new strategy idea as a trial-log row *before* running it, then `python -m kurumi.backtest <name>`.
+
 Human-in-the-loop FX bot. The VPS does all the work; Claude only carries proposals
 to the human and decisions back.
 
@@ -333,3 +338,8 @@ Rule: parameters are fixed before a run. No re-running a variant with tweaked nu
   i.e. carry did better in ~2023–2026 than in ~2016–2023. Reading that as "carry works when rate gaps are large" is a hypothesis
   formed *after* seeing this data, so this history can't test it. The only clean test is new data: a demo forward test.
 - Closest any strategy has come, but not a pass. 9 families tested in total.
+
+## Decision (2026-12-01)
+- Owner chose to **stop the strategy search** (option 1 of the carry review). No demo forward test, no live trading.
+- Leftovers that cost nothing: the Phase 0 routine (fire-only, no schedule), the Phase 0 artifact page, the cTrader app and the demo account.
+  The access token lapses on its own about 30 days after its last refresh. To resume after that, get a new Playground pair.
