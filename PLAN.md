@@ -285,8 +285,8 @@ Read 2026-10-13: Client T&Cs, Risk Disclosure, Order Execution Policy (also copy
 | 5 | 2026-12-01 | london_breakout H1 | Asian range 00–07 UTC, first London close beyond it, SL other side, 2R, skip range > 3 ATR | fail, PF 0.82–1.08 in-sample |
 | 6 | 2026-12-01 | tsmom_12m D1 | long/short by sign of 252-day return, hold 21 bars, exit at close, SL 3×ATR(20), no TP; gate pooled over 7 pairs | fail: PF 0.93 / 0.82 (no costs 1.02 / 0.90), 600 / 291 trades |
 | 7 | 2026-12-01 | tsmom_3m D1 | same, 63-day return | fail: PF 0.82 / 0.92 (no costs 0.92 / 1.01), 663 / 285 trades |
-| 8 | registered 2026-12-01 | carry D1 | hold the higher-yielding currency when the OECD short-rate gap (2-month lag) is ≥ 0.5 pts; hold 21, exit at close, SL 3×ATR(20), no TP; pooled | — |
-| 9 | registered 2026-12-01 | carry_trend D1 | same, only when the 63-day return agrees | — |
+| 8 | 2026-12-01 | carry D1 | hold the higher-yielding currency when the OECD short-rate gap (2-month lag) is ≥ 0.5 pts; hold 21, exit at close, SL 3×ATR(20), no TP; pooled | fail: PF 1.06 / 1.28 (no broker costs 1.17 / 1.42), 417 / 178 trades |
+| 9 | 2026-12-01 | carry_trend D1 | same, only when the 63-day return agrees | fail: PF 1.02 / 1.30 (no broker costs 1.15 / 1.47), 258 / 110 trades |
 Rule: parameters are fixed before a run. No re-running a variant with tweaked numbers without adding a row.
 
 ## Phase 2 10-year run (2026-12-01, owner's PC)
@@ -324,3 +324,12 @@ Rule: parameters are fixed before a run. No re-running a variant with tweaked nu
   amounts before any live decision. `--no-costs` keeps the rate income and drops only broker costs (spread, commission, slip, markup).
 - On synthetic random-walk prices with synthetic rates, carry_trend passes. That's expected (random prices plus earned interest), not a bug.
   The real-data question is whether exchange rates offset the interest gap.
+
+## Carry result (2026-12-01)
+- Rates coverage (FRED/OECD): USD, GBP, JPY, CHF, CAD, AUD to 2026-10. **EUR ends 2026-01, NZD ends 2024-12.** With the 2-month lag and
+  4-month staleness rule, NZDUSD has no carry signals from ~mid-2025 and EURUSD from ~mid-2026, so part of the out-of-sample period is
+  missing those pairs. A fresher source for NZD (RBNZ) and EUR (ECB) would be needed for any further carry work.
+- **Both fail the pre-registered gate on the in-sample part** (1.06 and 1.02 with costs). Out-of-sample looks better (1.28 / 1.30),
+  i.e. carry did better in ~2023–2026 than in ~2016–2023. Reading that as "carry works when rate gaps are large" is a hypothesis
+  formed *after* seeing this data, so this history can't test it. The only clean test is new data: a demo forward test.
+- Closest any strategy has come, but not a pass. 9 families tested in total.
