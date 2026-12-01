@@ -1,5 +1,10 @@
 # FX Fighter Kurumi-chan — Plan
 
+> **Status (2026-12-01): strategy search stopped by owner decision.** 9 pre-registered strategy families on 7 majors over 10 years,
+> none passed the backtest gate (see the trial log). Phases 0–2 are working infrastructure: approval bridge (Phase 0), cTrader client
+> with token refresh and risk engine (Phase 1), bias-checked backtester and history/rates download (Phase 2). Phase 3 not started.
+> To resume: add a new strategy idea as a trial-log row *before* running it, then `python -m kurumi.backtest <name>`.
+
 Human-in-the-loop FX bot. The VPS does all the work; Claude only carries proposals
 to the human and decisions back.
 
@@ -213,5 +218,128 @@ Read 2026-10-13: Client T&Cs, Risk Disclosure, Order Execution Policy (also copy
   whatever the fill, apart from slippage at the stop itself. Volume is in 1/100 units, floored to the symbol's `stepVolume`.
 - One short connection per cycle (auth → work → close). No long-lived socket or heartbeat loop needed at H1–H4.
 - **Not yet run against the server.** This container can't reach it. The VPS smoke test confirms the JSON envelope and field shapes.
-- Open: access-token lifetime about 30 days, so a refresh via `ProtoOARefreshTokenReq` (2173) needs scheduling. Redirect URI to add once
+- ~~Open: access-token refresh~~ **Done (2026-12-01):** every connection refreshes via `ProtoOARefreshTokenReq` (2173) when < 7 days
+  remain, saving the new pair to `ctrader_token.json` (atomic write, owner-only on Linux). A refresh invalidates the old tokens,
+  so only one process may use the file at a time. The bot must connect at least weekly, or a systemd timer runs `refresh`. Redirect URI to add once
   the app is approved. Then a one-time OAuth step to get the token.
+
+## Phase 1 smoke test (2026-12-01, owner's Windows PC, demo)
+- OAuth token obtained via the app's Playground (scope `accounts`, read-only). Expires in about 30 days; refresh still to build.
+- `python -m kurumi.ctrader` passed end to end: app + account auth, trader (50,000 USD, 1:200, pepperstone), equity,
+  EURUSD spec (`minVolume`/`stepVolume` 100000 = 0.01 lot, `lotSize` 10000000 = 1 lot), 3 completed H1 bars (forming bar excluded), positions.
+  Field shapes match the code. `order_req` volume assumptions confirmed.
+- **Resolved:** bid == ask is real. `ticks` shows the server itself sends equal bid/ask most of the time, ask sometimes +1 point
+  (0.1 pip), and some partial (ask-only) events, which `price()` handles. The demo account prices with raw spreads.
+  → Typical spread needs a floor (e.g. 0.2 pip) or the 2× spread rule rejects everything. → Raw-spread accounts usually charge
+  commission per lot: **unverified for this account**. Backtests must include it once confirmed (check the symbol data / account terms).
+- Windows needs `tzdata` for `zoneinfo` (added to requirements, Windows only).
+- **EURUSD trading costs** (`ProtoOASymbol`, decoded with spotware `OpenApiModelMessages.proto`):
+  - Commission: `commissionType` 2 = USD_PER_LOT, `preciseTradingCommissionRate` 300000000 / 10^8 = **$3 per lot**
+    (= 0.3 pip on EURUSD). Per side or round turn is **unverified**: the proto gives each deal its own `commission` field, which
+    suggests per side. Backtests assume **$3 each side ($6 round turn, 0.6 pip)** until a demo trade's deals confirm it.
+  - Swap: `swapCalculationType` 0 = pips/day: long −0.71, short +0.14; tripled Wednesday (`swapRollover3Days` 3); charged 22:00 UTC (`swapTime` 1320).
+  - Trading schedule (NY time): Sun 17:01 → Fri 16:55, daily break 16:59–17:01. Matches `risk.in_rollover`'s margins.
+  - The `holiday` list only has 2025 dates. Don't rely on it for future closures.
+  - Costs differ per symbol: read them from `symbol()` per pair rather than hard-coding.
+- **Token refresh verified on the real server** (2026-12-01): `refresh` returned a new pair, expiry 2027-01-01 07:07 UTC (~30 days),
+  and the smoke test then ran on the saved token.
+
+**Phase 1: done.** Carried into later phases:
+- Before Phase 3: a new Playground token with scope **trading** (the current one is `accounts`, read-only), then `refresh` to bootstrap it.
+- First demo trade: confirm whether the $3/lot commission is per side or round turn (deal `commission` fields).
+- Typical-spread floor for the 2× spread rule (spreads seen: 0.0–0.2 pip on EURUSD).
+
+## Phase 2 status (2026-12-01)
+- `kurumi/strategies.py`: `ema_cross` (H4), `donchian` (H1, H4), `rsi_bb` (H1). Parameters chosen as standard defaults, **not tuned**:
+  EMA 20/50, SL 2×ATR(14), TP 2R · Donchian 20, SL 2×ATR, TP 2R (ATR stop instead of the opposite channel, which is often far wider) ·
+  RSI(14) < 30 / > 70 outside Bollinger(20, 2), SL 1.5×ATR, TP the middle band; "ranging" = EMA50 moved < 0.5 ATR over 10 bars.
+- `kurumi/backtest.py`: history paged from cTrader (`hasMore` → halve the window), cached in `data/`. Fills modelled like the executor
+  (next-bar open, buy at ask, SL/TP as distances from the fill), same-bar SL+TP counts as SL, gaps fill at the open, plus SL slippage,
+  commission (both sides), swap (from the symbol, Wed ×3). Signals inside `risk.in_rollover` are skipped.
+- Session = best in-sample PF among all/asia/london/ny/overlap (UTC hours, DST ignored), then checked out-of-sample (last 30% of bars).
+- Gate as proposed: PF ≥ 1.3 in-sample, ≥ 1.2 out-of-sample. **Interpretation to confirm:** "≥ 100 trades" is applied to the in-sample part.
+- **Assumptions to confirm or measure:** spread 0.5 pip on every major, SL slippage 0.5 pip, trendbars are bid prices.
+  Only USD pairs (no crosses: those need a conversion rate).
+- Offline self-test passes (`python -m kurumi.test_backtest`). **Not yet run on real history.**
+- Not started: 2b news study.
+
+## Phase 2 first real run (2026-12-01, owner's PC)
+- History: cTrader served the full 5 years asked for (from 2021-12-02): ~31,090 H1 and ~7,776 H4 bars per major. More may exist.
+- **All 28 strategy/pair/timeframe combinations fail the gate.**
+  - `donchian` and `rsi_bb`: in-sample PF 0.79–1.20, mostly 0.9–1.1 → no edge after costs.
+  - Session picked in-sample usually does worse out-of-sample: the selection fits noise, as the OOS check intends to catch.
+  - A few OOS PFs look good (rsi_bb USDJPY 1.55, donchian AUDUSD H4 1.39) on < 70 trades with failing in-sample: chance.
+  - `ema_cross` H4: < 100 in-sample trades on every pair (crossovers too rare in 3.5 years). Untested rather than failed.
+- Not yet done: zero-cost sanity run of the backtester (no-edge strategies should land near PF 1.0 without costs).
+
+## Phase 2: backtester sanity check + second strategy batch (2026-12-01)
+- **Backtester fairness verified offline:** on driftless random walks with zero costs, random entries and every strategy average ~0 R
+  (|z| < 2: random entries −0.013R, donchian −0.001R, trend_pullback +0.019R, rsi_bb +0.066R at z 1.9). Now part of the self-test.
+  Lesson: synthetic bars with fixed wicks around open/close are not a fair walk and bias results by several % of R.
+  Test bars must be built from sub-steps.
+- `--no-costs` option added: run it on the real data too. Real-data PFs near 1.0 without costs confirm "no edge" rather than "costs too high".
+- History: try `fetch 10` so `ema_cross` H4 gets enough in-sample trades.
+
+### Trial log (every strategy/variant ever run against real data; each one spends some of the history's evidence)
+| # | Date | Strategy | Variant | Result |
+|---|---|---|---|---|
+| 1 | 2026-12-01 | ema_cross H4 | 20/50, 2 ATR, 2R | < 100 in-sample trades (5 y); 10 y: fail, PF 0.69–1.21 |
+| 2 | 2026-12-01 | donchian H1/H4 | 20 bars, 2 ATR, 2R | fail, PF 0.79–1.20 (5 y); 10 y: 0.90–1.27 |
+| 3 | 2026-12-01 | rsi_bb H1 | RSI 30/70, BB 20/2, 1.5 ATR, mid-band TP | fail, PF 0.84–1.12 (5 y); 10 y: 0.73–1.06 |
+| 4 | 2026-12-01 | trend_pullback H1/H4 | EMA50/200 trend, RSI back through 40/60, 2 ATR, 2R | fail, PF 0.93–1.26 in-sample |
+| 5 | 2026-12-01 | london_breakout H1 | Asian range 00–07 UTC, first London close beyond it, SL other side, 2R, skip range > 3 ATR | fail, PF 0.82–1.08 in-sample |
+| 6 | 2026-12-01 | tsmom_12m D1 | long/short by sign of 252-day return, hold 21 bars, exit at close, SL 3×ATR(20), no TP; gate pooled over 7 pairs | fail: PF 0.93 / 0.82 (no costs 1.02 / 0.90), 600 / 291 trades |
+| 7 | 2026-12-01 | tsmom_3m D1 | same, 63-day return | fail: PF 0.82 / 0.92 (no costs 0.92 / 1.01), 663 / 285 trades |
+| 8 | 2026-12-01 | carry D1 | hold the higher-yielding currency when the OECD short-rate gap (2-month lag) is ≥ 0.5 pts; hold 21, exit at close, SL 3×ATR(20), no TP; pooled | fail: PF 1.06 / 1.28 (no broker costs 1.17 / 1.42), 417 / 178 trades |
+| 9 | 2026-12-01 | carry_trend D1 | same, only when the 63-day return agrees | fail: PF 1.02 / 1.30 (no broker costs 1.15 / 1.47), 258 / 110 trades |
+Rule: parameters are fixed before a run. No re-running a variant with tweaked numbers without adding a row.
+
+## Phase 2 10-year run (2026-12-01, owner's PC)
+- **With costs: 49 of 49 strategy/pair/timeframe combinations fail.** In-sample PF 0.69–1.27.
+- **Without costs (sanity): PFs cluster around 1.0 (0.73–1.37).** So these rules have no edge even before costs; costs only push
+  them below 1. One combination passes without costs (trend_pullback NZDUSD H4: 1.31 / 1.34 on 106 / 50 trades). With 49
+  combinations × 5 sessions searched, about one chance pass is expected. With costs it fails (1.26 / 1.28).
+- Conclusion: five standard indicator families on 7 majors at H1–H4 show no edge over 10 years. The backtester is verified fair
+  offline, so this is the market, not the tool. Tweaking these same families further would be data mining.
+
+## Option 1: longer-horizon batch (decided 2026-12-01)
+- Owner chose to test longer-horizon ideas after all H1–H4 baselines failed. This **departs from the H1–H4 market decision** for this test.
+- Batch: time-series momentum (rows 6–7 of the trial log), fixed before seeing data. D1 bars, gate pooled across 7 pairs
+  (≈ 85 in-sample trades per pair is too few on its own).
+- Backtest changes: `hold` (time exit at the close), pooled gate, `fetch <years> <TF>`, and no rollover filter on D1 because D1 bars
+  close inside it. **If D1 goes live, the executor must delay entries until after 17:15 NY.**
+- **Carry not tested yet.** It needs historical interest rates (cTrader only gives today's swap). Candidate: central-bank policy rates
+  from FRED (unverified for coverage/terms). Same root issue: the backtest applies today's swap to all 10 years, a known error for
+  multi-day holds.
+- If neither momentum variant passes: recommendation is to stop the strategy search (option 3), keeping Phases 0–2 as working infrastructure.
+
+## Option 1 result (2026-12-01)
+- Both momentum variants fail. **Without costs PF ≈ 1.0** (0.90–1.02), so no edge even before costs, same as the H1–H4 batch.
+  With-costs numbers are rough here (today's swap applied to 10 years), but they don't change the verdict.
+- 7 pre-registered families tested in total, none with an edge on 7 majors over 10 years.
+- Per the rule written before the run: **recommendation is to stop the strategy search** (owner to decide). Carry remains untested
+  (needs historical rates data).
+
+## Carry batch (decided 2026-12-01)
+- Rates: OECD "immediate rates" per currency on FRED (`kurumi/rates.py`, `python -m kurumi.rates`), monthly, used with a 2-month lag,
+  stale after 4 months → no trade. FRED is blocked from the Claude container. Series existence and freshness are checked by the fetch output.
+- Swap model (all strategies, when rates are present): per night = rate gap × price / 365 (sign by side) + the broker markup implied by
+  today's long/short asymmetry, `(swapLong + swapShort) / 2`. Replaces "today's swap for 10 years".
+- Carry's edge in the model *is* this swap income, so **a pass depends on the swap model being right**. Demo must confirm real swap
+  amounts before any live decision. `--no-costs` keeps the rate income and drops only broker costs (spread, commission, slip, markup).
+- On synthetic random-walk prices with synthetic rates, carry_trend passes. That's expected (random prices plus earned interest), not a bug.
+  The real-data question is whether exchange rates offset the interest gap.
+
+## Carry result (2026-12-01)
+- Rates coverage (FRED/OECD): USD, GBP, JPY, CHF, CAD, AUD to 2026-10. **EUR ends 2026-01, NZD ends 2024-12.** With the 2-month lag and
+  4-month staleness rule, NZDUSD has no carry signals from ~mid-2025 and EURUSD from ~mid-2026, so part of the out-of-sample period is
+  missing those pairs. A fresher source for NZD (RBNZ) and EUR (ECB) would be needed for any further carry work.
+- **Both fail the pre-registered gate on the in-sample part** (1.06 and 1.02 with costs). Out-of-sample looks better (1.28 / 1.30),
+  i.e. carry did better in ~2023–2026 than in ~2016–2023. Reading that as "carry works when rate gaps are large" is a hypothesis
+  formed *after* seeing this data, so this history can't test it. The only clean test is new data: a demo forward test.
+- Closest any strategy has come, but not a pass. 9 families tested in total.
+
+## Decision (2026-12-01)
+- Owner chose to **stop the strategy search** (option 1 of the carry review). No demo forward test, no live trading.
+- Leftovers that cost nothing: the Phase 0 routine (fire-only, no schedule), the Phase 0 artifact page, the cTrader app and the demo account.
+  The access token lapses on its own about 30 days after its last refresh. To resume after that, get a new Playground pair.

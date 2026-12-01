@@ -53,3 +53,31 @@ for bad in (dict(sl_dist=None), dict(sl_dist=0.002, units=500)):
     except ValueError:
         pass
 print("order ok")
+
+# Token refresh: bootstrap from env, reuse while fresh, refresh when near expiry, always save the NEW refresh token.
+import json, os, tempfile, time
+from kurumi.ctrader import CTrader
+calls = []
+c = CTrader.__new__(CTrader)
+c.token_file, c.force_refresh = os.path.join(tempfile.mkdtemp(), "tok.json"), False
+c._call = lambda t, p: calls.append(p) or {"accessToken": "A%d" % len(calls), "refreshToken": "R%d" % len(calls), "expiresIn": 30 * 86400}
+os.environ["CTRADER_REFRESH_TOKEN"] = "R0"
+assert c._fresh_token() == "A1" and calls[-1] == {"refreshToken": "R0"}      # no file: bootstrap refresh
+assert c._fresh_token() == "A1" and len(calls) == 1                          # 30 days left: no refresh
+t = json.load(open(c.token_file)); t["expiresAt"] = int(time.time()) + 86400
+json.dump(t, open(c.token_file, "w"))
+assert c._fresh_token() == "A2" and calls[-1] == {"refreshToken": "R1"}      # 1 day left: refresh with the saved token
+assert json.load(open(c.token_file))["refreshToken"] == "R2"                 # new pair persisted
+c.force_refresh = True
+assert c._fresh_token() == "A3"
+print("token ok")
+
+# .env loader: KEY=VALUE, quotes stripped, comments skipped, BOM tolerated, existing variables not overwritten.
+from kurumi.ctrader import load_env
+f = os.path.join(tempfile.mkdtemp(), ".env")
+with open(f, "w", encoding="utf-8-sig") as fh:
+    fh.write('# comment\nKURUMI_T1="abc"\nKURUMI_T2 = x=y\n\nKURUMI_T3=new\n')
+os.environ["KURUMI_T3"] = "old"
+load_env(f)
+assert (os.environ["KURUMI_T1"], os.environ["KURUMI_T2"], os.environ["KURUMI_T3"]) == ("abc", "x=y", "old")
+print("env ok")
