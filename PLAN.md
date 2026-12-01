@@ -292,6 +292,7 @@ Read 2026-10-13: Client T&Cs, Risk Disclosure, Order Execution Policy (also copy
 | 7 | 2026-12-01 | tsmom_3m D1 | same, 63-day return | fail: PF 0.82 / 0.92 (no costs 0.92 / 1.01), 663 / 285 trades |
 | 8 | 2026-12-01 | carry D1 | hold the higher-yielding currency when the OECD short-rate gap (2-month lag) is ≥ 0.5 pts; hold 21, exit at close, SL 3×ATR(20), no TP; pooled | fail: PF 1.06 / 1.28 (no broker costs 1.17 / 1.42), 417 / 178 trades |
 | 9 | 2026-12-01 | carry_trend D1 | same, only when the 63-day return agrees | fail: PF 1.02 / 1.30 (no broker costs 1.15 / 1.47), 258 / 110 trades |
+| 10 | registered 2026-12-01 | dollar_carry, monthly, 1978–2026 | basket of 7 currencies vs USD, direction by the sign of the average rate gap; full spec in "Trial 10 registration" | — |
 Rule: parameters are fixed before a run. No re-running a variant with tweaked numbers without adding a row.
 
 ## Phase 2 10-year run (2026-12-01, owner's PC)
@@ -343,3 +344,66 @@ Rule: parameters are fixed before a run. No re-running a variant with tweaked nu
 - Owner chose to **stop the strategy search** (option 1 of the carry review). No demo forward test, no live trading.
 - Leftovers that cost nothing: the Phase 0 routine (fire-only, no schedule), the Phase 0 artifact page, the cTrader app and the demo account.
   The access token lapses on its own about 30 days after its last refresh. To resume after that, get a new Playground pair.
+
+## Long-history data (step 1, 2026-12-01)
+- Owner restarted the search with a literature-first plan: (1) long-history data, (2) register before running, (3) run once,
+  (4) demo forward test only if it passes. Research behind it: see the conversation of 2026-12-01 (sources cited there).
+- `kurumi/longhist.py`: Fed H.10 daily exchange rates from FRED (noon New York, one value per business day): all 7 pairs from
+  1971 (EURUSD from 1999) to 2026-11-23. `kurumi/rates.py` now splices fallback series where the OECD call rate is missing:
+  EUR uses Germany's rate after 2026-01 (identical to the euro-area series since 2015), NZD the 3-month interbank rate
+  (~0.24 pts higher) before 1985 and after 2024-12, AUD the 3-month rate before 1990-08.
+- Coverage with the 2-month lag and staleness rules: ≥ 5 of 7 currencies usable from 1978-03, 6 from 1985-09, all 7 from
+  1999-01, no gaps after 1978-03, all 7 usable in 2026-11.
+- Value (real exchange rates) is **not feasible from FRED**: the OECD price-index series are gone and the remaining ones are
+  stale (Japan's ends 2021-06). So the planned carry/momentum/value combination is dropped; dollar carry is the only trial.
+- Swap model check (EURUSD, broker swaps of 2026-12-01): the broker's implied rate gap −1.42 %/yr vs FRED −1.44 %/yr;
+  markup 0.95 %/yr of position value. The other pairs come from `python -m kurumi.longhist check` on the owner's PC.
+
+## Trial 10 registration: dollar carry (written before any strategy code or run)
+**Hypothesis (literature):** Lustig, Roussanov & Verdelhan, "Countercyclical Currency Risk Premia" (JFE 2014): go long a basket
+of foreign currencies against USD when the average foreign-minus-US short-rate gap of developed countries is positive, short it
+when negative. Reported Sharpe ratio > 0.5 (0.56–0.66 across drafts). Trading each currency by the sign of its own gap gives
+~0.3, ~0 after transaction costs (close to what trial 8 tested). Not verified in the paper's text: its sample period, basket
+weights, rebalancing wording and cost treatment.
+
+**Data:** H.10 prices (DEXUSEU, DEXUSUK, DEXUSAL, DEXUSNZ, DEXJPUS, DEXSZUS, DEXCAUS). Month-end = each pair's last
+observation in the calendar month. Rates = `kurumi.rates` spliced series. The signal uses only values usable at the month-end
+(dated the 1st + 62 days, stale after 120 days). Carry earned while holding uses the rate dated in the holding month (realised
+P&L, not a signal input). Sample: first month-end with ≥ 5 of 7 foreign currencies usable (1978-03) to the last complete
+month (2026-10).
+
+**Basket at month-end M:** foreign currencies with a month-end price at M, usable rates for that currency and USD at M, and at
+least 63 daily returns of history.
+
+**Signal:** AFD = mean over the basket of (foreign rate − USD rate). AFD > 0: long every basket currency against USD
+(buy XXXUSD, sell USDXXX). AFD < 0: the opposite. AFD = 0: flat. No threshold.
+
+**Positions:** open at month-end M's price, close at month-end M+1's price. Closed and reopened every month, costs charged
+every month. Equal risk per currency: stop distance = 3 × σ × entry, σ = standard deviation of the last 63 daily log returns × √21.
+Result per position in R = P&L ÷ stop distance. The stop is checked at daily closes only: a close beyond it exits at that close
+(minus slippage), flat in that currency until the next month-end.
+
+**Costs (today's broker applied to all history):** spread 0.5 pip per round trip and stop slippage 0.5 pip (same assumptions as
+trials 1–9); commission per pair from the account's symbol data, both sides; swap = realised rate gap (signed by position) minus
+the broker's markup per pair from `kurumi.longhist check` (−(swapLong + swapShort)/2, as %/yr of position value), accrued over
+calendar days held. A pair whose markup can't be read gets the largest of the others.
+
+**Evaluation unit:** one basket-month = mean R of that month's positions.
+
+**Pass = all of:**
+1. Profit factor ≥ 1.3 on the first 70% of basket-months, ≥ 1.2 on the last 30%, ≥ 100 months in the first part.
+2. t-statistic of the mean monthly basket R over the full sample ≥ 2.0.
+
+**Reported, not criteria:** the same run without costs (to compare with the paper's > 0.5), Sharpe and profit factor by decade,
+share of months long vs short the basket, max drawdown in R, per-pair results.
+
+**Decision, fixed now:** pass → the next step is a demo forward test (Phase 3 build), no real money. Fail → the strategy search
+ends for good.
+
+**Known limits:** closes only (no intraday stop checks); today's costs applied to 1978–2026; 7 currencies vs the paper's wider
+developed-country set; equal-risk weights (the paper's weighting unverified); OECD monthly averages with a 2-month lag vs the
+paper's month-end forward rates; the last 30% (~2012–2026) overlaps the 2016–2026 window already seen in trials 1–9;
+deviations from covered interest parity ignored beyond what the broker's swaps show.
+
+**For live use only (not part of the test):** 7 positions at once exceed the plan's hard cap of 5 and all carry the same USD
+exposure, so risk would have to be set per basket (e.g. dial % ÷ 7 per position). That's an owner decision for later.
