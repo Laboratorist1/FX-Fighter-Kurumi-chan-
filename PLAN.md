@@ -215,3 +215,27 @@ Read 2026-10-13: Client T&Cs, Risk Disclosure, Order Execution Policy (also copy
 - **Not yet run against the server.** This container can't reach it. The VPS smoke test confirms the JSON envelope and field shapes.
 - Open: access-token lifetime about 30 days, so a refresh via `ProtoOARefreshTokenReq` (2173) needs scheduling. Redirect URI to add once
   the app is approved. Then a one-time OAuth step to get the token.
+
+## Remaining work (2026-12-01)
+Status: Phase 0 done. Phase 1 code written, **not yet run against cTrader**. App approval status unknown here (last recorded: Submitted).
+
+1. **Close Phase 1**
+   - Owner: app approval → redirect URI → one-time OAuth → `python3 -m kurumi.ctrader accounts` + smoke test on the VPS.
+   - Code: `quote_to_account` for sizing. cTrader has no `homeConversions`; derive it from the live price of the conversion pair (e.g. 1/USDJPY on a USD account).
+   - Code: scheduled token refresh (`ProtoOARefreshTokenReq` 2173, tokens last ~30 days).
+2. **Phase 2: backtester + strategies** (offline, can start now)
+   - `backtest.py`: replays history through the same strategy and risk code, with spread and SL slippage. Outputs in-sample/out-of-sample PF, trade count, max DD and the gate result.
+   - `strategies.py`: EMA 20/50, Donchian 20, RSI+BB. Session as a backtested parameter.
+   - To verify on the server: cTrader history depth and bars per request; whether trendbars are bid-only (if so, add the spread explicitly).
+3. **Phase 2b: news study.** Blocked on the calendar source and budget (owner). Doesn't block Phase 3: demo trades are tagged near events.
+4. **Phase 3: demo live loop**
+   - `bot.py` on candle close: reconcile positions and equity from the broker → strategies → risk → proposal in SQLite → fire the routine.
+   - Executor: re-validate the approval → market order with relative SL/TP.
+   - HTTPS API (`/proposals`, `/decisions`, `/dial`, `/status`), bearer token, all input untrusted.
+   - State the risk engine needs: start-of-day equity; typical spread per pair (measured from the bot's own quotes).
+   - systemd + Caddy + subdomain DNS.
+   - Bridge: the real page (proposals, Approve/Reject, scale, dial, status) and the routine prompt. Event-driven only, no hourly sync.
+   - Paper-trade ≥ 6 weeks / 30 trades.
+5. **Phase 4: go-live review** against the Demo → live criteria.
+
+Open owner decisions: cTrader app status, news source/budget, confirm the "Proposed" numbers.
