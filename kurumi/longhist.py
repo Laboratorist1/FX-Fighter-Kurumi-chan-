@@ -83,7 +83,8 @@ def coverage():
 def check():
     """Owner's PC: needs data/<PAIR>_D1.csv and data/<PAIR>.json from kurumi.backtest fetch."""
     rt = {c: rates.load(c) for c in rates.SERIES}
-    print(f"{'pair':7} {'months':>6} {'corr':>6} {'mean|diff|%':>11}   {'markup %/yr':>11} {'swap gap %':>10} {'FRED gap %':>10}")
+    print(f"{'pair':7} {'months':>6} {'corr':>6} {'mean|diff|%':>11}   {'markup %/yr':>11} {'swap gap %':>10} {'FRED gap %':>10} "
+          f"{'commission':>14}")
     for pair in FX:
         h10 = month_ends(load_fx(pair))
         line = f"{pair:7}"
@@ -109,9 +110,11 @@ def check():
                 markup = per_year(-(s.get("swapLong", 0) + s.get("swapShort", 0)) / 2)
                 gap = per_year((s.get("swapLong", 0) - s.get("swapShort", 0)) / 2)  # base minus quote rate, as the broker prices it
                 fred_gap = rt[pair[:3]][-1][1] - rt[pair[3:]][-1][1]
-                line += f"   {markup:11.2f} {gap:10.2f} {fred_gap:10.2f}"
+                comm = s.get("preciseTradingCommissionRate", 0) / 1e8
+                line += f"   {markup:11.2f} {gap:10.2f} {fred_gap:10.2f} {comm:7.2f} type {s.get('commissionType', 1)}"
         print(line)
-    print("markup = cost of holding either side for a year; swap gap should be close to the FRED gap if the swap model holds")
+    print("markup = cost of holding either side for a year; swap gap should be close to the FRED gap if the swap model holds;")
+    print("commission type 2 = USD per lot per side")
 
 
 if __name__ == "__main__":
