@@ -127,9 +127,10 @@ SPREAD_PIPS = 0.5   # per round trip
 SLIP_PIPS = 0.5     # on a stop exit
 IN_SAMPLE = 0.7
 GATE_PF_IN, GATE_PF_OUT, GATE_MIN_MONTHS, GATE_T = 1.3, 1.2, 100, 2.0
-# Broker costs per pair from `python -m kurumi.longhist check` on the owner's PC: swap markup %/yr, commission USD/lot/side.
-# Filled in (with the date) before the one registered run; data/<PAIR>.json, when present, takes precedence.
-BROKER = {}
+# Broker costs per pair from `python -m kurumi.longhist check` on the owner's PC (Pepperstone demo, run 2026-12-01/02):
+# (swap markup %/yr of position value, commission USD/lot/side). data/<PAIR>.json, when present, takes precedence.
+BROKER = {"EURUSD": (0.95, 3.0), "GBPUSD": (0.70, 3.0), "AUDUSD": (0.83, 3.0), "NZDUSD": (0.84, 3.0),
+          "USDJPY": (1.48, 3.0), "USDCHF": (1.36, 3.0), "USDCAD": (0.79, 3.0)}
 
 
 def day(d):

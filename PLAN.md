@@ -414,3 +414,15 @@ exposure, so risk would have to be set per basket (e.g. dial % ÷ 7 per position
   incomplete-month rule, and fairness on random walks (mean ≈ 0 when the signal carries no information).
 - **Not run on real data yet.** `run` refuses until the broker's markup and commission per pair are recorded
   (from `python -m kurumi.longhist check` on the owner's PC). Then it runs exactly once.
+
+## Trial 10 inputs, recorded before the run (owner's PC check, 2026-12-01/02)
+- Broker costs per pair (swap markup %/yr, commission $/lot/side): EURUSD 0.95, GBPUSD 0.70, AUDUSD 0.83, NZDUSD 0.84,
+  USDJPY 1.48, USDCHF 1.36, USDCAD 0.79; commission $3 on all seven.
+- Swap model: the broker's implied rate gap matches FRED within 0.15 pts for EUR, GBP, AUD and CAD, but differs by 0.5–0.7 pts
+  for NZD (−1.31 vs −0.63), JPY (2.14 vs 2.65) and CHF (3.57 vs 4.21). Causes not verified: rate moves after FRED's latest month
+  (2026-10), FRED's NZD fallback being a 3-month rate, or unequal markups on the long and short side. The registered markup
+  (−(swapLong + swapShort)/2) is the average of the two sides' markups whatever the cause, so a one-sided strategy could pay up
+  to ~0.3–0.7 %/yr more or less than modelled in those three pairs.
+- H.10 vs cTrader D1 month-end returns, 119 months: correlation 0.94–0.97, mean difference 0.44–0.63 %/month. Explained by
+  timing: shifting H.10's own month-end by one business day gives larger differences (0.91–0.95, 0.53–0.82 %). The test uses
+  H.10 only, so its month-ends are consistent.
