@@ -155,4 +155,29 @@ dw = [{**b, "time": T0 + k * D1} for k, b in enumerate(walk[:3000])]
 dw2 = [{**b, "time": T0 + k * D1} for k, b in enumerate(walk[3000:6000])]
 res = evaluate_pooled({"A": (dw, FREE), "B": (dw2, FREE)}, "tsmom_3m", "D1", spread_pips=0, slip_pips=0)
 assert res["in"]["n"] > 100, res
+# Rates: a value dated the 1st is usable only ~2 months later, and goes stale after 4 months without a newer one.
+from kurumi.rates import LAG, STALE, rate_at
+jan = int(datetime(2020, 1, 1, tzinfo=timezone.utc).timestamp())
+series_r = [(jan + LAG, 1.5), (jan + 31 * 86400 + LAG, 1.75)]
+assert rate_at(series_r, jan + 30 * 86400) is None                 # January's value not yet published
+assert rate_at(series_r, jan + LAG) == 1.5
+assert rate_at(series_r, jan + 40 * 86400 + LAG) == 1.75
+assert rate_at(series_r, jan + 31 * 86400 + LAG + STALE + 1) is None  # no newer data for > 4 months
+# Historical swap: rate gap +3 pts at price 1.0, held over 1 swap night (Tue 22:00 UTC), markup 0:
+# 1.0 * 3% / 365 = 0.0000822 price units = 0.822 pip; on a 20-pip stop +0.0411R on top of the price move.
+spec0 = {**FREE, "swap_long": -0.3, "swap_short": 0.3}  # symmetric today -> markup 0
+day = [{**b, "diff": 3.0} for b in (b0, bar(1, 1.0, 1.0005, 0.9995, 1.0), bar(14, 1.0, 1.0005, 0.9995, 1.0))]
+day[0]["o"] = day[0]["c"] = 1.0
+sig = {"side": "buy", "entry": 1.0, "sl": 0.998, "tp": None, "hold": 2}
+r = run(day, sig, spec0)
+assert math.isclose(r[0], 3 / 100 / 365 / 0.0001 / 20, rel_tol=1e-6), r
+assert math.isclose(run(day, {**sig, "side": "sell", "sl": 1.002}, spec0)[0], -r[0], rel_tol=1e-6)  # short pays it
+# Carry signals: long the higher yielder past the threshold; carry_trend also needs the 63-day return to agree.
+from kurumi.strategies import carry, carry_trend
+cb = [{**b, "diff": 1.0} for b in series([1.0 + 0.001 * i for i in range(64)])]
+assert carry(cb)["side"] == "buy" and carry(cb)["hold"] == 21
+assert carry([*cb[:-1], {**cb[-1], "diff": -0.6}])["side"] == "sell"
+assert carry([*cb[:-1], {**cb[-1], "diff": 0.4}]) is None and carry([*cb[:-1], {**cb[-1], "diff": None}]) is None
+assert carry_trend(cb)["side"] == "buy"
+assert carry_trend([*cb[:-1], {**cb[-1], "diff": -1.0}]) is None   # carry says sell, trend says up
 print("evaluate ok")

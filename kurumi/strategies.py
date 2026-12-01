@@ -127,7 +127,7 @@ def tsmom(bars, lookback=252, hold=21, atr_mult=3.0):
     if c == past:
         return None
     side = "buy" if c > past else "sell"
-    d = atr_mult * mean(max(b["h"] - b["l"], abs(b["h"] - p["c"]), abs(b["l"] - p["c"])) for p, b in zip(bars[-21:], bars[-20:]))
+    d = atr_mult * atr(bars, 20)
     s = _signal(side, c, d, None, f"{lookback}-day return {'up' if side == 'buy' else 'down'}")
     s["hold"] = hold
     return s
@@ -143,12 +143,40 @@ def tsmom_3m(bars):
 tsmom_3m.window = 64
 
 
+def carry(bars, threshold=0.5, hold=21, atr_mult=3.0, trend=0):
+    """Carry (D1): hold the higher-yielding currency when base - quote rate (bar["diff"], % per year, from kurumi.rates)
+    is at least `threshold` points apart. trend > 0: only when the `trend`-day return agrees. Hold `hold` bars,
+    exit at the close, no TP, SL atr_mult x ATR(20)."""
+    d = bars[-1].get("diff")
+    if d is None or abs(d) < threshold:
+        return None
+    side = "buy" if d > 0 else "sell"
+    if trend:
+        r = bars[-1]["c"] - bars[-1 - trend]["c"]
+        if (r > 0) != (side == "buy") or r == 0:
+            return None
+    c = bars[-1]["c"]
+    s = _signal(side, c, atr_mult * atr(bars, 20), None, f"carry {d:+.2f} pts{', trend agrees' if trend else ''}")
+    s["hold"] = hold
+    return s
+
+
+carry.window = 64
+
+
+def carry_trend(bars):
+    return carry(bars, trend=63)
+
+
+carry_trend.window = 64
+
+
 STRATEGIES = {"ema_cross": ema_cross, "donchian": donchian, "rsi_bb": rsi_bb,
               "trend_pullback": trend_pullback, "london_breakout": london_breakout,
-              "tsmom_12m": tsmom, "tsmom_3m": tsmom_3m}
+              "tsmom_12m": tsmom, "tsmom_3m": tsmom_3m, "carry": carry, "carry_trend": carry_trend}
 # which timeframes each strategy runs on (PLAN.md "First strategies"; the last two added after the first run)
 TIMEFRAMES = {"ema_cross": ("H4",), "donchian": ("H1", "H4"), "rsi_bb": ("H1",),
               "trend_pullback": ("H1", "H4"), "london_breakout": ("H1",),
-              "tsmom_12m": ("D1",), "tsmom_3m": ("D1",)}
+              "tsmom_12m": ("D1",), "tsmom_3m": ("D1",), "carry": ("D1",), "carry_trend": ("D1",)}
 # D1 strategies are gated with trades pooled across all pairs (too few trades per pair for the 100-trade minimum)
-POOLED = {"tsmom_12m", "tsmom_3m"}
+POOLED = {"tsmom_12m", "tsmom_3m", "carry", "carry_trend"}

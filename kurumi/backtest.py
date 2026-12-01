@@ -17,6 +17,7 @@ import sys
 import time
 from datetime import datetime, timezone
 
+from kurumi import rates
 from kurumi.ctrader import PERIODS
 from kurumi.risk import in_rollover
 from kurumi.strategies import POOLED, STRATEGIES, TIMEFRAMES, WINDOW
@@ -94,7 +95,12 @@ def simulate(bars, signals, spec, step, hours=(0, 24), spread_pips=SPREAD_PIPS, 
                 continue
             comm = COMMISSION_SIDES * spec["comm_usd_per_unit"] * (fill if spec["usd_base"] else 1)  # in quote currency
             nights = swap_charges(bars[i + 1]["time"], b["time"] + step, spec["swap_minute"], spec["triple_day"])
-            swap = nights * (spec["swap_long"] if buy else spec["swap_short"]) * pip
+            diff = bars[i + 1].get("diff")
+            if diff is None:  # no rate history: today's swap for the whole period (known error for long holds)
+                per_night = spec["swap_long"] if buy else spec["swap_short"]
+            else:  # historical carry from the rate gap, plus the broker markup implied by today's long/short asymmetry
+                per_night = sign * fill * diff / 100 / 365 / pip + (spec["swap_long"] + spec["swap_short"]) / 2
+            swap = nights * per_night * pip
             trades.append((bars[i + 1]["time"], (sign * (exit_ - fill) - comm + swap) / sl_d))
             busy = j - 1 if j == last and s.get("hold") else j  # after a time exit at the close, that bar's signal may re-enter
             break
@@ -175,6 +181,8 @@ def fetch(years=5, tfs=None):
 def load(pair, tf):
     with open(f"{DATA}/{pair}_{tf}.csv") as fh:
         bars = [{k: (int(v) if k in ("time", "volume") else float(v)) for k, v in r.items()} for r in csv.DictReader(fh)]
+    if all(os.path.exists(f"{DATA}/rates_{c}.csv") for c in (pair[:3], pair[3:])):
+        rates.annotate(bars, pair)  # historical rate gap: used by carry and by the swap model
     with open(f"{DATA}/{pair}.json") as fh:
         return bars, spec_from_symbol(json.load(fh), pair)
 

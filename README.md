@@ -22,4 +22,5 @@ python3 -m kurumi.ctrader            # read-only smoke test: account, equity, EU
 python3 -m kurumi.test_backtest      # offline self-test: backtester + strategies
 python3 -m kurumi.backtest fetch 5   # download ~5 years of history for the 7 majors into data/ (read-only, paced)
 python3 -m kurumi.backtest           # run all strategies through the gate (or name some: ... backtest rsi_bb)
+python3 -m kurumi.rates              # download historical interest rates (FRED) for carry and the swap model
 ```

@@ -285,6 +285,8 @@ Read 2026-10-13: Client T&Cs, Risk Disclosure, Order Execution Policy (also copy
 | 5 | 2026-12-01 | london_breakout H1 | Asian range 00–07 UTC, first London close beyond it, SL other side, 2R, skip range > 3 ATR | fail, PF 0.82–1.08 in-sample |
 | 6 | 2026-12-01 | tsmom_12m D1 | long/short by sign of 252-day return, hold 21 bars, exit at close, SL 3×ATR(20), no TP; gate pooled over 7 pairs | fail: PF 0.93 / 0.82 (no costs 1.02 / 0.90), 600 / 291 trades |
 | 7 | 2026-12-01 | tsmom_3m D1 | same, 63-day return | fail: PF 0.82 / 0.92 (no costs 0.92 / 1.01), 663 / 285 trades |
+| 8 | registered 2026-12-01 | carry D1 | hold the higher-yielding currency when the OECD short-rate gap (2-month lag) is ≥ 0.5 pts; hold 21, exit at close, SL 3×ATR(20), no TP; pooled | — |
+| 9 | registered 2026-12-01 | carry_trend D1 | same, only when the 63-day return agrees | — |
 Rule: parameters are fixed before a run. No re-running a variant with tweaked numbers without adding a row.
 
 ## Phase 2 10-year run (2026-12-01, owner's PC)
@@ -312,3 +314,13 @@ Rule: parameters are fixed before a run. No re-running a variant with tweaked nu
 - 7 pre-registered families tested in total, none with an edge on 7 majors over 10 years.
 - Per the rule written before the run: **recommendation is to stop the strategy search** (owner to decide). Carry remains untested
   (needs historical rates data).
+
+## Carry batch (decided 2026-12-01)
+- Rates: OECD "immediate rates" per currency on FRED (`kurumi/rates.py`, `python -m kurumi.rates`), monthly, used with a 2-month lag,
+  stale after 4 months → no trade. FRED is blocked from the Claude container. Series existence and freshness are checked by the fetch output.
+- Swap model (all strategies, when rates are present): per night = rate gap × price / 365 (sign by side) + the broker markup implied by
+  today's long/short asymmetry, `(swapLong + swapShort) / 2`. Replaces "today's swap for 10 years".
+- Carry's edge in the model *is* this swap income, so **a pass depends on the swap model being right**. Demo must confirm real swap
+  amounts before any live decision. `--no-costs` keeps the rate income and drops only broker costs (spread, commission, slip, markup).
+- On synthetic random-walk prices with synthetic rates, carry_trend passes. That's expected (random prices plus earned interest), not a bug.
+  The real-data question is whether exchange rates offset the interest gap.
