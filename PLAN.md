@@ -278,9 +278,17 @@ Read 2026-10-13: Client T&Cs, Risk Disclosure, Order Execution Policy (also copy
 ### Trial log (every strategy/variant ever run against real data; each one spends some of the history's evidence)
 | # | Date | Strategy | Variant | Result |
 |---|---|---|---|---|
-| 1 | 2026-12-01 | ema_cross H4 | 20/50, 2 ATR, 2R | < 100 in-sample trades (5 y) |
-| 2 | 2026-12-01 | donchian H1/H4 | 20 bars, 2 ATR, 2R | fail, PF 0.79–1.20 |
-| 3 | 2026-12-01 | rsi_bb H1 | RSI 30/70, BB 20/2, 1.5 ATR, mid-band TP | fail, PF 0.84–1.12 |
-| 4 | pending | trend_pullback H1/H4 | EMA50/200 trend, RSI back through 40/60, 2 ATR, 2R | — |
-| 5 | pending | london_breakout H1 | Asian range 00–07 UTC, first London close beyond it, SL other side, 2R, skip range > 3 ATR | — |
+| 1 | 2026-12-01 | ema_cross H4 | 20/50, 2 ATR, 2R | < 100 in-sample trades (5 y); 10 y: fail, PF 0.69–1.21 |
+| 2 | 2026-12-01 | donchian H1/H4 | 20 bars, 2 ATR, 2R | fail, PF 0.79–1.20 (5 y); 10 y: 0.90–1.27 |
+| 3 | 2026-12-01 | rsi_bb H1 | RSI 30/70, BB 20/2, 1.5 ATR, mid-band TP | fail, PF 0.84–1.12 (5 y); 10 y: 0.73–1.06 |
+| 4 | 2026-12-01 | trend_pullback H1/H4 | EMA50/200 trend, RSI back through 40/60, 2 ATR, 2R | fail, PF 0.93–1.26 in-sample |
+| 5 | 2026-12-01 | london_breakout H1 | Asian range 00–07 UTC, first London close beyond it, SL other side, 2R, skip range > 3 ATR | fail, PF 0.82–1.08 in-sample |
 Rule: parameters are fixed before a run. No re-running a variant with tweaked numbers without adding a row.
+
+## Phase 2 10-year run (2026-12-01, owner's PC)
+- **With costs: 49 of 49 strategy/pair/timeframe combinations fail.** In-sample PF 0.69–1.27.
+- **Without costs (sanity): PFs cluster around 1.0 (0.73–1.37).** So these rules have no edge even before costs; costs only push
+  them below 1. One combination passes without costs (trend_pullback NZDUSD H4: 1.31 / 1.34 on 106 / 50 trades). With 49
+  combinations × 5 sessions searched, about one chance pass is expected. With costs it fails (1.26 / 1.28).
+- Conclusion: five standard indicator families on 7 majors at H1–H4 show no edge over 10 years. The backtester is verified fair
+  offline, so this is the market, not the tool. Tweaking these same families further would be data mining.
