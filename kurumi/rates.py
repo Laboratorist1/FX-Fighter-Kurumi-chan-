@@ -64,14 +64,20 @@ def fetch():
         print(f"{ccy}: {len(rows)} months, last {rows[-1][1]}% | {spans(rows)}" if rows else f"{ccy}: EMPTY")
 
 
+def read(ccy):
+    """[(date 'YYYY-MM-DD', rate %)] as stored: no lag applied."""
+    with open(f"{DATA}/rates_{ccy}.csv") as f:
+        return [(d, float(v)) for d, v in csv.reader(f)]
+
+
+def lagged(rows):
+    """[(unix time the value becomes usable, rate %)]: a value dated the 1st is usable LAG later."""
+    return [(int(datetime.strptime(d, "%Y-%m-%d").replace(tzinfo=timezone.utc).timestamp()) + LAG, v) for d, v in rows]
+
+
 def load(ccy):
     """[(unix time the value becomes usable, rate %)], oldest first."""
-    with open(f"{DATA}/rates_{ccy}.csv") as f:
-        out = []
-        for d, v in csv.reader(f):
-            t = int(datetime.strptime(d, "%Y-%m-%d").replace(tzinfo=timezone.utc).timestamp())
-            out.append((t + LAG, float(v)))
-    return out
+    return lagged(read(ccy))
 
 
 def rate_at(series, t):

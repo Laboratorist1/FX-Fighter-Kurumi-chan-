@@ -407,3 +407,10 @@ deviations from covered interest parity ignored beyond what the broker's swaps s
 
 **For live use only (not part of the test):** 7 positions at once exceed the plan's hard cap of 5 and all carry the same USD
 exposure, so risk would have to be set per basket (e.g. dial % ÷ 7 per position). That's an owner decision for later.
+
+## Trial 10 status (2026-12-01)
+- Code written to the registration (`kurumi/longhist.py`: `dollar_carry`, `summarize`, `run`). Tested on synthetic data only:
+  trade direction for XXXUSD and USDXXX pairs, the sign flip, stops at daily closes, cost arithmetic, the start rule and the
+  incomplete-month rule, and fairness on random walks (mean ≈ 0 when the signal carries no information).
+- **Not run on real data yet.** `run` refuses until the broker's markup and commission per pair are recorded
+  (from `python -m kurumi.longhist check` on the owner's PC). Then it runs exactly once.
