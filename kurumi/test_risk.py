@@ -71,3 +71,13 @@ assert json.load(open(c.token_file))["refreshToken"] == "R2"                 # n
 c.force_refresh = True
 assert c._fresh_token() == "A3"
 print("token ok")
+
+# .env loader: KEY=VALUE, quotes stripped, comments skipped, BOM tolerated, existing variables not overwritten.
+from kurumi.ctrader import load_env
+f = os.path.join(tempfile.mkdtemp(), ".env")
+with open(f, "w", encoding="utf-8-sig") as fh:
+    fh.write('# comment\nKURUMI_T1="abc"\nKURUMI_T2 = x=y\n\nKURUMI_T3=new\n')
+os.environ["KURUMI_T3"] = "old"
+load_env(f)
+assert (os.environ["KURUMI_T1"], os.environ["KURUMI_T2"], os.environ["KURUMI_T3"]) == ("abc", "x=y", "old")
+print("env ok")

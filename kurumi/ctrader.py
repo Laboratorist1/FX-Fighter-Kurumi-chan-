@@ -16,6 +16,20 @@ import uuid
 
 from websockets.sync.client import connect
 
+
+def load_env(path=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env")):
+    """KEY=VALUE lines from the repo's .env (gitignored) into os.environ. Variables already set win. # starts a comment."""
+    if not os.path.exists(path):
+        return
+    with open(path, encoding="utf-8-sig") as f:  # -sig: Notepad may add a BOM
+        for line in f:
+            k, sep, v = line.strip().partition("=")
+            if sep and not k.startswith("#"):
+                os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+
+load_env()
+
 HOSTS = {False: "wss://demo.ctraderapi.com:5036", True: "wss://live.ctraderapi.com:5036"}
 PRICE = 100_000  # prices and relative SL/TP are in 1/100000 of a price unit
 PERIODS = {"M15": (7, 15), "H1": (9, 60), "H4": (10, 240), "D1": (12, 1440)}  # name: (enum, minutes)
