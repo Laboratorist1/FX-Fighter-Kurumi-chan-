@@ -221,5 +221,8 @@ Read 2026-10-13: Client T&Cs, Risk Disclosure, Order Execution Policy (also copy
 - `python -m kurumi.ctrader` passed end to end: app + account auth, trader (50,000 USD, 1:200, pepperstone), equity,
   EURUSD spec (`minVolume`/`stepVolume` 100000 = 0.01 lot, `lotSize` 10000000 = 1 lot), 3 completed H1 bars (forming bar excluded), positions.
   Field shapes match the code. `order_req` volume assumptions confirmed.
-- **Open:** bid == ask (zero spread) on 4 of 4 runs. Either real raw-spread 0.0 or a bug in `price()`. Diagnose with `python -m kurumi.ctrader ticks` (raw spot events).
+- **Resolved:** bid == ask is real. `ticks` shows the server itself sends equal bid/ask most of the time, ask sometimes +1 point
+  (0.1 pip), and some partial (ask-only) events, which `price()` handles. The demo account prices with raw spreads.
+  → Typical spread needs a floor (e.g. 0.2 pip) or the 2× spread rule rejects everything. → Raw-spread accounts usually charge
+  commission per lot: **unverified for this account**. Backtests must include it once confirmed (check the symbol data / account terms).
 - Windows needs `tzdata` for `zoneinfo` (added to requirements, Windows only).
