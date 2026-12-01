@@ -168,6 +168,15 @@ if __name__ == "__main__":
             for a in c.accounts():
                 print(a)
         sys.exit()
+    if sys.argv[1:] == ["ticks"]:  # raw EURUSD spot events for 10 s, to check bid/ask handling
+        with CTrader() as c:
+            c._call(2127, c._acc(symbolId=[c.symbol_id("EURUSD")]))
+            end = time.time() + 10
+            while time.time() < end:
+                m = c._recv(timeout=15)
+                if m["payloadType"] == 2131:
+                    print({k: v for k, v in m["payload"].items() if k in ("bid", "ask", "timestamp")})
+        sys.exit()
     with CTrader() as c:
         print("trader", c.trader())
         print("equity", c.equity())

@@ -221,5 +221,5 @@ Read 2026-10-13: Client T&Cs, Risk Disclosure, Order Execution Policy (also copy
 - `python -m kurumi.ctrader` passed end to end: app + account auth, trader (50,000 USD, 1:200, pepperstone), equity,
   EURUSD spec (`minVolume`/`stepVolume` 100000 = 0.01 lot, `lotSize` 10000000 = 1 lot), 3 completed H1 bars (forming bar excluded), positions.
   Field shapes match the code. `order_req` volume assumptions confirmed.
-- **Open:** the one quote read had bid == ask (zero spread). Either real raw-spread 0.0 or a bug in `price()`. Re-run several times to tell.
+- **Open:** bid == ask (zero spread) on 4 of 4 runs. Either real raw-spread 0.0 or a bug in `price()`. Diagnose with `python -m kurumi.ctrader ticks` (raw spot events).
 - Windows needs `tzdata` for `zoneinfo` (added to requirements, Windows only).
