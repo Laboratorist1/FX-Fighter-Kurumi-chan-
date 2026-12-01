@@ -283,8 +283,8 @@ Read 2026-10-13: Client T&Cs, Risk Disclosure, Order Execution Policy (also copy
 | 3 | 2026-12-01 | rsi_bb H1 | RSI 30/70, BB 20/2, 1.5 ATR, mid-band TP | fail, PF 0.84–1.12 (5 y); 10 y: 0.73–1.06 |
 | 4 | 2026-12-01 | trend_pullback H1/H4 | EMA50/200 trend, RSI back through 40/60, 2 ATR, 2R | fail, PF 0.93–1.26 in-sample |
 | 5 | 2026-12-01 | london_breakout H1 | Asian range 00–07 UTC, first London close beyond it, SL other side, 2R, skip range > 3 ATR | fail, PF 0.82–1.08 in-sample |
-| 6 | registered 2026-12-01 | tsmom_12m D1 | long/short by sign of 252-day return, hold 21 bars, exit at close, SL 3×ATR(20), no TP; gate pooled over 7 pairs | — |
-| 7 | registered 2026-12-01 | tsmom_3m D1 | same, 63-day return | — |
+| 6 | 2026-12-01 | tsmom_12m D1 | long/short by sign of 252-day return, hold 21 bars, exit at close, SL 3×ATR(20), no TP; gate pooled over 7 pairs | fail: PF 0.93 / 0.82 (no costs 1.02 / 0.90), 600 / 291 trades |
+| 7 | 2026-12-01 | tsmom_3m D1 | same, 63-day return | fail: PF 0.82 / 0.92 (no costs 0.92 / 1.01), 663 / 285 trades |
 Rule: parameters are fixed before a run. No re-running a variant with tweaked numbers without adding a row.
 
 ## Phase 2 10-year run (2026-12-01, owner's PC)
@@ -305,3 +305,10 @@ Rule: parameters are fixed before a run. No re-running a variant with tweaked nu
   from FRED (unverified for coverage/terms). Same root issue: the backtest applies today's swap to all 10 years, a known error for
   multi-day holds.
 - If neither momentum variant passes: recommendation is to stop the strategy search (option 3), keeping Phases 0–2 as working infrastructure.
+
+## Option 1 result (2026-12-01)
+- Both momentum variants fail. **Without costs PF ≈ 1.0** (0.90–1.02), so no edge even before costs, same as the H1–H4 batch.
+  With-costs numbers are rough here (today's swap applied to 10 years), but they don't change the verdict.
+- 7 pre-registered families tested in total, none with an edge on 7 majors over 10 years.
+- Per the rule written before the run: **recommendation is to stop the strategy search** (owner to decide). Carry remains untested
+  (needs historical rates data).
