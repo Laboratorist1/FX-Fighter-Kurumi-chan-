@@ -257,3 +257,12 @@ Read 2026-10-13: Client T&Cs, Risk Disclosure, Order Execution Policy (also copy
   Only USD pairs (no crosses: those need a conversion rate).
 - Offline self-test passes (`python -m kurumi.test_backtest`). **Not yet run on real history.**
 - Not started: 2b news study.
+
+## Phase 2 first real run (2026-12-01, owner's PC)
+- History: cTrader served the full 5 years asked for (from 2021-12-02): ~31,090 H1 and ~7,776 H4 bars per major. More may exist.
+- **All 28 strategy/pair/timeframe combinations fail the gate.**
+  - `donchian` and `rsi_bb`: in-sample PF 0.79–1.20, mostly 0.9–1.1 → no edge after costs.
+  - Session picked in-sample usually does worse out-of-sample: the selection fits noise, as the OOS check intends to catch.
+  - A few OOS PFs look good (rsi_bb USDJPY 1.55, donchian AUDUSD H4 1.39) on < 70 trades with failing in-sample: chance.
+  - `ema_cross` H4: < 100 in-sample trades on every pair (crossovers too rare in 3.5 years). Untested rather than failed.
+- Not yet done: zero-cost sanity run of the backtester (no-edge strategies should land near PF 1.0 without costs).
