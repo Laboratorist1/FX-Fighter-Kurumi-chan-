@@ -213,7 +213,9 @@ Read 2026-10-13: Client T&Cs, Risk Disclosure, Order Execution Policy (also copy
   whatever the fill, apart from slippage at the stop itself. Volume is in 1/100 units, floored to the symbol's `stepVolume`.
 - One short connection per cycle (auth → work → close). No long-lived socket or heartbeat loop needed at H1–H4.
 - **Not yet run against the server.** This container can't reach it. The VPS smoke test confirms the JSON envelope and field shapes.
-- Open: access-token lifetime about 30 days, so a refresh via `ProtoOARefreshTokenReq` (2173) needs scheduling. Redirect URI to add once
+- ~~Open: access-token refresh~~ **Done (2026-12-01):** every connection refreshes via `ProtoOARefreshTokenReq` (2173) when < 7 days
+  remain, saving the new pair to `ctrader_token.json` (atomic write, owner-only on Linux). A refresh invalidates the old tokens,
+  so only one process may use the file at a time. The bot must connect at least weekly, or a systemd timer runs `refresh`. Redirect URI to add once
   the app is approved. Then a one-time OAuth step to get the token.
 
 ## Phase 1 smoke test (2026-12-01, owner's Windows PC, demo)

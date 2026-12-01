@@ -1,7 +1,10 @@
 """Minimal cTrader Open API client: JSON over WebSocket, port 5036.
 
 Message ids and fields come from spotware/openapi-proto-messages (OpenApiMessages.proto).
-Env: CTRADER_CLIENT_ID, CTRADER_CLIENT_SECRET, CTRADER_ACCESS_TOKEN, CTRADER_ACCOUNT_ID, CTRADER_LIVE=1 for live.
+Env: CTRADER_CLIENT_ID, CTRADER_CLIENT_SECRET, CTRADER_ACCOUNT_ID, CTRADER_LIVE=1 for live.
+Tokens live in CTRADER_TOKEN_FILE (default ctrader_token.json) and are refreshed automatically when < 7 days remain.
+First run only: CTRADER_REFRESH_TOKEN (from the Playground) bootstraps the file; it is refreshed at once to learn the expiry.
+Force a refresh: python -m kurumi.ctrader refresh
 Smoke test (read-only, places nothing): python -m kurumi.ctrader
 Find your CTRADER_ACCOUNT_ID (needs only client id/secret/token): python -m kurumi.ctrader accounts
 """
@@ -18,6 +21,8 @@ PRICE = 100_000  # prices and relative SL/TP are in 1/100000 of a price unit
 PERIODS = {"M15": (7, 15), "H1": (9, 60), "H4": (10, 240), "D1": (12, 1440)}  # name: (enum, minutes)
 HEARTBEAT, ERROR_RES, OA_ERROR_RES, ORDER_ERROR_EVENT, EXECUTION_EVENT = 51, 50, 2142, 2132, 2126
 FILLED, REJECTED = 3, 7
+REFRESH_TOKEN_REQ = 2173
+REFRESH_BEFORE = 7 * 86400  # refresh when less than this many seconds remain
 
 
 def order_req(account, symbol_id, side, units, sl_dist, tp_dist, digits, step_volume, min_volume):
@@ -41,13 +46,16 @@ class CTrader:
     def __init__(self, live=None):
         e = os.environ
         self.client_id, self.secret = e["CTRADER_CLIENT_ID"], e["CTRADER_CLIENT_SECRET"]
-        self.token, self.account = e["CTRADER_ACCESS_TOKEN"], int(e.get("CTRADER_ACCOUNT_ID") or 0)
+        self.account = int(e.get("CTRADER_ACCOUNT_ID") or 0)
+        self.token_file = e.get("CTRADER_TOKEN_FILE", "ctrader_token.json")
+        self.force_refresh = False
         self.host = HOSTS[e.get("CTRADER_LIVE") == "1" if live is None else live]
 
     # ponytail: one short connection per cycle, no heartbeat loop. Add heartbeats if a session ever lasts > ~10 s idle.
     def __enter__(self):
         self.ws = connect(self.host, open_timeout=15)
         self._call(2100, {"clientId": self.client_id, "clientSecret": self.secret})
+        self.token = self._fresh_token()
         if self.account:
             self._call(2102, {"ctidTraderAccountId": self.account, "accessToken": self.token})
         self._symbols = None
@@ -55,6 +63,25 @@ class CTrader:
 
     def __exit__(self, *a):
         self.ws.close()
+
+    # ponytail: one process at a time. Two processes refreshing at once would invalidate each other's token; add a file lock if that ever happens.
+    def _fresh_token(self):
+        """Access token from the token file, refreshed first if it expires within REFRESH_BEFORE.
+        Refreshing replaces BOTH tokens and invalidates the old ones, so the new pair is saved before use."""
+        try:
+            with open(self.token_file) as f:
+                t = json.load(f)
+        except FileNotFoundError:
+            t = {"refreshToken": os.environ["CTRADER_REFRESH_TOKEN"], "expiresAt": 0}
+        if not self.force_refresh and t["expiresAt"] - time.time() > REFRESH_BEFORE:
+            return t["accessToken"]
+        r = self._call(REFRESH_TOKEN_REQ, {"refreshToken": t["refreshToken"]})
+        t = {"accessToken": r["accessToken"], "refreshToken": r["refreshToken"], "expiresAt": int(time.time()) + r["expiresIn"]}
+        tmp = self.token_file + ".tmp"
+        with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:  # owner-only on Linux
+            json.dump(t, f)
+        os.replace(tmp, self.token_file)  # atomic: never a half-written token file
+        return t["accessToken"]
 
     def _send(self, ptype, payload):
         mid = uuid.uuid4().hex[:12]
@@ -167,6 +194,14 @@ if __name__ == "__main__":
         with CTrader() as c:
             for a in c.accounts():
                 print(a)
+        sys.exit()
+    if sys.argv[1:] == ["refresh"]:
+        os.environ.pop("CTRADER_ACCOUNT_ID", None)
+        c = CTrader()
+        c.force_refresh = True
+        with c:
+            with open(c.token_file) as f:
+                print("token refreshed, expires", time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(json.load(f)["expiresAt"])))
         sys.exit()
     if sys.argv[1:] == ["ticks"]:  # raw EURUSD spot events for 10 s, to check bid/ask handling
         with CTrader() as c:

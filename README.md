@@ -8,7 +8,10 @@ Human-in-the-loop FX bot (Pepperstone via cTrader Open API). See [PLAN.md](PLAN.
 python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
 python3 -m kurumi.test_risk          # offline self-test: risk engine + order builder
 # Credentials from openapi.ctrader.com (never commit; keep in a root-only env file)
-export CTRADER_CLIENT_ID=... CTRADER_CLIENT_SECRET=... CTRADER_ACCESS_TOKEN=... CTRADER_ACCOUNT_ID=...
+export CTRADER_CLIENT_ID=... CTRADER_CLIENT_SECRET=...
+export CTRADER_REFRESH_TOKEN=...     # first run only, from the app's Playground. Tokens then live in ctrader_token.json
+                                     # (gitignored, refreshed automatically when < 7 days remain). Keep that file private.
+python3 -m kurumi.ctrader refresh    # optional: force a refresh, prints the new expiry
 python3 -m kurumi.ctrader accounts   # lists your accounts -> copy ctidTraderAccountId of the DEMO one into CTRADER_ACCOUNT_ID
 python3 -m kurumi.ctrader            # read-only smoke test: account, equity, EURUSD spec/price/candles. Places nothing.
 ```
