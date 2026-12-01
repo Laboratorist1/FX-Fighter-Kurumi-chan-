@@ -215,3 +215,11 @@ Read 2026-10-13: Client T&Cs, Risk Disclosure, Order Execution Policy (also copy
 - **Not yet run against the server.** This container can't reach it. The VPS smoke test confirms the JSON envelope and field shapes.
 - Open: access-token lifetime about 30 days, so a refresh via `ProtoOARefreshTokenReq` (2173) needs scheduling. Redirect URI to add once
   the app is approved. Then a one-time OAuth step to get the token.
+
+## Phase 1 smoke test (2026-12-01, owner's Windows PC, demo)
+- OAuth token obtained via the app's Playground (scope `accounts`, read-only). Expires in about 30 days; refresh still to build.
+- `python -m kurumi.ctrader` passed end to end: app + account auth, trader (50,000 USD, 1:200, pepperstone), equity,
+  EURUSD spec (`minVolume`/`stepVolume` 100000 = 0.01 lot, `lotSize` 10000000 = 1 lot), 3 completed H1 bars (forming bar excluded), positions.
+  Field shapes match the code. `order_req` volume assumptions confirmed.
+- **Open:** the one quote read had bid == ask (zero spread). Either real raw-spread 0.0 or a bug in `price()`. Re-run several times to tell.
+- Windows needs `tzdata` for `zoneinfo` (added to requirements, Windows only).
