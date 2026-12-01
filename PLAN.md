@@ -283,6 +283,8 @@ Read 2026-10-13: Client T&Cs, Risk Disclosure, Order Execution Policy (also copy
 | 3 | 2026-12-01 | rsi_bb H1 | RSI 30/70, BB 20/2, 1.5 ATR, mid-band TP | fail, PF 0.84–1.12 (5 y); 10 y: 0.73–1.06 |
 | 4 | 2026-12-01 | trend_pullback H1/H4 | EMA50/200 trend, RSI back through 40/60, 2 ATR, 2R | fail, PF 0.93–1.26 in-sample |
 | 5 | 2026-12-01 | london_breakout H1 | Asian range 00–07 UTC, first London close beyond it, SL other side, 2R, skip range > 3 ATR | fail, PF 0.82–1.08 in-sample |
+| 6 | registered 2026-12-01 | tsmom_12m D1 | long/short by sign of 252-day return, hold 21 bars, exit at close, SL 3×ATR(20), no TP; gate pooled over 7 pairs | — |
+| 7 | registered 2026-12-01 | tsmom_3m D1 | same, 63-day return | — |
 Rule: parameters are fixed before a run. No re-running a variant with tweaked numbers without adding a row.
 
 ## Phase 2 10-year run (2026-12-01, owner's PC)
@@ -292,3 +294,14 @@ Rule: parameters are fixed before a run. No re-running a variant with tweaked nu
   combinations × 5 sessions searched, about one chance pass is expected. With costs it fails (1.26 / 1.28).
 - Conclusion: five standard indicator families on 7 majors at H1–H4 show no edge over 10 years. The backtester is verified fair
   offline, so this is the market, not the tool. Tweaking these same families further would be data mining.
+
+## Option 1: longer-horizon batch (decided 2026-12-01)
+- Owner chose to test longer-horizon ideas after all H1–H4 baselines failed. This **departs from the H1–H4 market decision** for this test.
+- Batch: time-series momentum (rows 6–7 of the trial log), fixed before seeing data. D1 bars, gate pooled across 7 pairs
+  (≈ 85 in-sample trades per pair is too few on its own).
+- Backtest changes: `hold` (time exit at the close), pooled gate, `fetch <years> <TF>`, and no rollover filter on D1 because D1 bars
+  close inside it. **If D1 goes live, the executor must delay entries until after 17:15 NY.**
+- **Carry not tested yet.** It needs historical interest rates (cTrader only gives today's swap). Candidate: central-bank policy rates
+  from FRED (unverified for coverage/terms). Same root issue: the backtest applies today's swap to all 10 years, a known error for
+  multi-day holds.
+- If neither momentum variant passes: recommendation is to stop the strategy search (option 3), keeping Phases 0–2 as working infrastructure.

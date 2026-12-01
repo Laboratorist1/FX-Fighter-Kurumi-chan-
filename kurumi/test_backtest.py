@@ -54,6 +54,17 @@ try:
 except ValueError:
     pass
 assert stats([(0, 2.0), (1, -1.0), (2, -1.0)])["pf"] == 1.0
+# Time exit: hold 2 bars, no TP, SL untouched -> exit at the close of the 2nd bar: +5 pips on a 20-pip stop = +0.25R.
+hold = {"side": "buy", "entry": 1.1, "sl": 1.098, "tp": None, "hold": 2}
+three = [b0, bar(1, 1.1, 1.1010, 1.0990, 1.1002), bar(2, 1.1002, 1.1010, 1.0995, 1.1005), bar(3, 1.1005, 1.1100, 1.1, 1.11)]
+assert [round(r, 6) for r in run(three, hold)] == [0.25]
+assert run(three[:2], hold) == []  # data ends before the hold: dropped, not closed early
+# Without hold, a trade still open at the end of the data is dropped (not closed at the last bar).
+assert run(three, {**buy, "tp": 1.2}) == []
+# Back-to-back: a time exit at bar 2's close lets bar 2's own signal enter at bar 3's open.
+sigs2 = [(0, hold), (2, hold)]
+assert len(simulate(three + [bar(4, 1.11, 1.111, 1.109, 1.11), bar(5, 1.11, 1.111, 1.109, 1.11)], sigs2, FREE, H1,
+                    spread_pips=0, slip_pips=0)) == 2
 print("simulate ok")
 
 # Strategies on synthetic bars: right side, SL on the correct side of entry, TP on the profit side.
@@ -102,6 +113,11 @@ assert math.isclose(s["entry"] - s["sl"], 1.1015 - 1.0992)
 assert london_breakout(day_bars(asia + [1.1015, 1.1020])) is None   # second close beyond: already broken
 assert london_breakout(day_bars(asia[:4])) is None                   # still in Asia: no trade
 check(london_breakout(day_bars(asia + [1.1003, 1.0980])), "sell")
+# tsmom: up over the lookback -> buy with an ATR stop, no TP, hold 21.
+from kurumi.strategies import tsmom, tsmom_3m
+s = tsmom(series([1.0 + 0.001 * i for i in range(253)]))
+assert s["side"] == "buy" and s["tp"] is None and s["hold"] == 21 and s["sl"] < s["entry"]
+assert tsmom_3m(series([1.2 - 0.001 * i for i in range(64)]))["side"] == "sell"
 print("strategies ok")
 
 # End to end on a random walk: runs, and a random walk shouldn't pass the gate.
@@ -132,4 +148,11 @@ for k in range(4):
     rs += [r for _, r in simulate(wk, sig, FREE, H1, spread_pips=0, slip_pips=0)]
 z = statistics.mean(rs) / (statistics.stdev(rs) / len(rs) ** 0.5)
 assert len(rs) > 3000 and abs(z) < 3, (len(rs), z)
+# Pooled gate runs over several "pairs" on D1 with time exits.
+from kurumi.backtest import evaluate_pooled
+D1 = 86400
+dw = [{**b, "time": T0 + k * D1} for k, b in enumerate(walk[:3000])]
+dw2 = [{**b, "time": T0 + k * D1} for k, b in enumerate(walk[3000:6000])]
+res = evaluate_pooled({"A": (dw, FREE), "B": (dw2, FREE)}, "tsmom_3m", "D1", spread_pips=0, slip_pips=0)
+assert res["in"]["n"] > 100, res
 print("evaluate ok")

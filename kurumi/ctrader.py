@@ -17,7 +17,10 @@ import uuid
 from websockets.sync.client import connect
 
 
-def load_env(path=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env")):
+ENV_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env")
+
+
+def load_env(path=ENV_FILE):
     """KEY=VALUE lines from the repo's .env (gitignored) into os.environ. Variables already set win. # starts a comment."""
     if not os.path.exists(path):
         return
@@ -59,6 +62,10 @@ def order_req(account, symbol_id, side, units, sl_dist, tp_dist, digits, step_vo
 class CTrader:
     def __init__(self, live=None):
         e = os.environ
+        missing = [k for k in ("CTRADER_CLIENT_ID", "CTRADER_CLIENT_SECRET") if not e.get(k)]
+        if missing:
+            raise RuntimeError(f"{', '.join(missing)} not set. Put them in {ENV_FILE} "
+                               f"({'found' if os.path.exists(ENV_FILE) else 'NOT found'}; check it isn't saved as .env.txt)")
         self.client_id, self.secret = e["CTRADER_CLIENT_ID"], e["CTRADER_CLIENT_SECRET"]
         self.account = int(e.get("CTRADER_ACCOUNT_ID") or 0)
         self.token_file = e.get("CTRADER_TOKEN_FILE", "ctrader_token.json")

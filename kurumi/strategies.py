@@ -118,8 +118,37 @@ def london_breakout(bars, rr=2.0, max_range_atr=3.0):
 london_breakout.window = 30
 
 
+def tsmom(bars, lookback=252, hold=21, atr_mult=3.0):
+    """Time-series momentum (D1): long if the close is above the close `lookback` bars ago, short if below.
+    Hold `hold` bars then exit at the close (re-entered next bar if still signalled). No TP; SL atr_mult x ATR(20)
+    as a safety stop because the risk engine requires one."""
+    c = bars[-1]["c"]
+    past = bars[-1 - lookback]["c"]
+    if c == past:
+        return None
+    side = "buy" if c > past else "sell"
+    d = atr_mult * mean(max(b["h"] - b["l"], abs(b["h"] - p["c"]), abs(b["l"] - p["c"])) for p, b in zip(bars[-21:], bars[-20:]))
+    s = _signal(side, c, d, None, f"{lookback}-day return {'up' if side == 'buy' else 'down'}")
+    s["hold"] = hold
+    return s
+
+
+tsmom.window = 253
+
+
+def tsmom_3m(bars):
+    return tsmom(bars, lookback=63)
+
+
+tsmom_3m.window = 64
+
+
 STRATEGIES = {"ema_cross": ema_cross, "donchian": donchian, "rsi_bb": rsi_bb,
-              "trend_pullback": trend_pullback, "london_breakout": london_breakout}
+              "trend_pullback": trend_pullback, "london_breakout": london_breakout,
+              "tsmom_12m": tsmom, "tsmom_3m": tsmom_3m}
 # which timeframes each strategy runs on (PLAN.md "First strategies"; the last two added after the first run)
 TIMEFRAMES = {"ema_cross": ("H4",), "donchian": ("H1", "H4"), "rsi_bb": ("H1",),
-              "trend_pullback": ("H1", "H4"), "london_breakout": ("H1",)}
+              "trend_pullback": ("H1", "H4"), "london_breakout": ("H1",),
+              "tsmom_12m": ("D1",), "tsmom_3m": ("D1",)}
+# D1 strategies are gated with trades pooled across all pairs (too few trades per pair for the 100-trade minimum)
+POOLED = {"tsmom_12m", "tsmom_3m"}
