@@ -226,3 +226,11 @@ Read 2026-10-13: Client T&Cs, Risk Disclosure, Order Execution Policy (also copy
   → Typical spread needs a floor (e.g. 0.2 pip) or the 2× spread rule rejects everything. → Raw-spread accounts usually charge
   commission per lot: **unverified for this account**. Backtests must include it once confirmed (check the symbol data / account terms).
 - Windows needs `tzdata` for `zoneinfo` (added to requirements, Windows only).
+- **EURUSD trading costs** (`ProtoOASymbol`, decoded with spotware `OpenApiModelMessages.proto`):
+  - Commission: `commissionType` 2 = USD_PER_LOT, `preciseTradingCommissionRate` 300000000 / 10^8 = **$3 per lot**
+    (= 0.3 pip on EURUSD). Per side or round turn is **unverified**: the proto gives each deal its own `commission` field, which
+    suggests per side. Backtests assume **$3 each side ($6 round turn, 0.6 pip)** until a demo trade's deals confirm it.
+  - Swap: `swapCalculationType` 0 = pips/day: long −0.71, short +0.14; tripled Wednesday (`swapRollover3Days` 3); charged 22:00 UTC (`swapTime` 1320).
+  - Trading schedule (NY time): Sun 17:01 → Fri 16:55, daily break 16:59–17:01. Matches `risk.in_rollover`'s margins.
+  - The `holiday` list only has 2025 dates. Don't rely on it for future closures.
+  - Costs differ per symbol: read them from `symbol()` per pair rather than hard-coding.
