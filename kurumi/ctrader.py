@@ -75,7 +75,14 @@ class CTrader:
             t = {"refreshToken": os.environ["CTRADER_REFRESH_TOKEN"], "expiresAt": 0}
         if not self.force_refresh and t["expiresAt"] - time.time() > REFRESH_BEFORE:
             return t["accessToken"]
-        r = self._call(REFRESH_TOKEN_REQ, {"refreshToken": t["refreshToken"]})
+        try:
+            r = self._call(REFRESH_TOKEN_REQ, {"refreshToken": t["refreshToken"]})
+        except RuntimeError as e:
+            if "ACCESS_TOKEN_INVALID" in str(e):
+                raise RuntimeError(f"refresh token rejected (already used, or revoked). Every refresh replaces it, so an old copy "
+                                   f"never works again. Fix: get a new token pair from the Playground, delete {self.token_file}, "
+                                   f"set CTRADER_REFRESH_TOKEN to the new refresh token, run: python -m kurumi.ctrader refresh") from e
+            raise
         t = {"accessToken": r["accessToken"], "refreshToken": r["refreshToken"], "expiresAt": int(time.time()) + r["expiresIn"]}
         tmp = self.token_file + ".tmp"
         with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:  # owner-only on Linux
