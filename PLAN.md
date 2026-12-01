@@ -266,3 +266,21 @@ Read 2026-10-13: Client T&Cs, Risk Disclosure, Order Execution Policy (also copy
   - A few OOS PFs look good (rsi_bb USDJPY 1.55, donchian AUDUSD H4 1.39) on < 70 trades with failing in-sample: chance.
   - `ema_cross` H4: < 100 in-sample trades on every pair (crossovers too rare in 3.5 years). Untested rather than failed.
 - Not yet done: zero-cost sanity run of the backtester (no-edge strategies should land near PF 1.0 without costs).
+
+## Phase 2: backtester sanity check + second strategy batch (2026-12-01)
+- **Backtester fairness verified offline:** on driftless random walks with zero costs, random entries and every strategy average ~0 R
+  (|z| < 2: random entries −0.013R, donchian −0.001R, trend_pullback +0.019R, rsi_bb +0.066R at z 1.9). Now part of the self-test.
+  Lesson: synthetic bars with fixed wicks around open/close are not a fair walk and bias results by several % of R.
+  Test bars must be built from sub-steps.
+- `--no-costs` option added: run it on the real data too. Real-data PFs near 1.0 without costs confirm "no edge" rather than "costs too high".
+- History: try `fetch 10` so `ema_cross` H4 gets enough in-sample trades.
+
+### Trial log (every strategy/variant ever run against real data; each one spends some of the history's evidence)
+| # | Date | Strategy | Variant | Result |
+|---|---|---|---|---|
+| 1 | 2026-12-01 | ema_cross H4 | 20/50, 2 ATR, 2R | < 100 in-sample trades (5 y) |
+| 2 | 2026-12-01 | donchian H1/H4 | 20 bars, 2 ATR, 2R | fail, PF 0.79–1.20 |
+| 3 | 2026-12-01 | rsi_bb H1 | RSI 30/70, BB 20/2, 1.5 ATR, mid-band TP | fail, PF 0.84–1.12 |
+| 4 | pending | trend_pullback H1/H4 | EMA50/200 trend, RSI back through 40/60, 2 ATR, 2R | — |
+| 5 | pending | london_breakout H1 | Asian range 00–07 UTC, first London close beyond it, SL other side, 2R, skip range > 3 ATR | — |
+Rule: parameters are fixed before a run. No re-running a variant with tweaked numbers without adding a row.

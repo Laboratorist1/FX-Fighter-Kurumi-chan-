@@ -78,6 +78,30 @@ assert donchian(series(flat)) is None
 check(rsi_bb(series(flat[:-5] + [1.0990, 1.0980, 1.0970, 1.0960, 1.0950])), "buy")
 check(rsi_bb(series(flat[:-5] + [1.1010, 1.1020, 1.1030, 1.1040, 1.1050])), "sell")
 assert rsi_bb(series([1.0 + 0.001 * i for i in range(WINDOW)])) is None  # trending: ranging filter blocks it
+# trend_pullback: steady uptrend, a 6-bar dip, then a recovery bar -> buy on the bar RSI crosses back above 40.
+from kurumi.strategies import london_breakout, trend_pullback
+up = [1.0 + 0.0004 * i for i in range(600)]
+up += [up[-1] - 0.0012 * k for k in range(1, 7)] + [up[-1] - 0.0072 + 0.0030]  # RSI ~31 -> ~45
+tp_sigs = [trend_pullback(series(up[:n])[-600:]) for n in range(600, len(up) + 1)]
+check(tp_sigs[-1], "buy")
+assert sum(1 for s in tp_sigs if s) == 1
+assert trend_pullback(series(up[:600])) is None  # no pullback, no trade
+
+
+# london_breakout: quiet Asian session on a Tuesday, then a London bar closes above it.
+def day_bars(closes):  # one bar per hour starting Tue 00:00 UTC, after 10 bars of Monday history for ATR
+    t = int(datetime(2026, 10, 13, tzinfo=timezone.utc).timestamp())
+    pre = [{"time": t - (10 - i) * H1, "o": 1.1, "h": 1.1010, "l": 1.0990, "c": 1.1, "volume": 1} for i in range(10)]
+    return pre + [{"time": t + i * H1, "o": c, "h": c + 0.0003, "l": c - 0.0003, "c": c, "volume": 1} for i, c in enumerate(closes)]
+
+
+asia = [1.1000, 1.1005, 1.0995, 1.1002, 1.0998, 1.1004, 1.1001]  # 00:00-06:00 opens, range 1.0992-1.1008
+s = london_breakout(day_bars(asia + [1.1003, 1.1015]))  # 08:00 bar closes 09:00 above the range
+check(s, "buy")
+assert math.isclose(s["entry"] - s["sl"], 1.1015 - 1.0992)
+assert london_breakout(day_bars(asia + [1.1015, 1.1020])) is None   # second close beyond: already broken
+assert london_breakout(day_bars(asia[:4])) is None                   # still in Asia: no trade
+check(london_breakout(day_bars(asia + [1.1003, 1.0980])), "sell")
 print("strategies ok")
 
 # End to end on a random walk: runs, and a random walk shouldn't pass the gate.
@@ -90,4 +114,22 @@ for i in range(6000):
 for name in ("ema_cross", "donchian", "rsi_bb"):
     res = evaluate(walk, FREE, name, "H1")
     assert not res["pass"], (name, res)
+# Fairness: random entries on a driftless walk with zero costs must average ~0 R. Bars are built from sub-steps so their
+# high/low are real extremes; bars with fixed wicks around open/close are NOT a fair walk and bias this by several % of R.
+import statistics
+rnd = random.Random(7)
+rs = []
+for k in range(4):
+    c, wk = 1.1, []
+    for i in range(20000):
+        o = h = l = c
+        for _ in range(30):
+            c += rnd.gauss(0, 0.0008 / 30 ** 0.5)
+            h, l = max(h, c), min(l, c)
+        wk.append(bar(i, o, h, l, c))
+    sig = [(i, {"side": "buy", "entry": b["c"], "sl": b["c"] - 0.0024, "tp": b["c"] + 0.0048}) if rnd.random() < .5 else
+           (i, {"side": "sell", "entry": b["c"], "sl": b["c"] + 0.0024, "tp": b["c"] - 0.0048}) for i, b in enumerate(wk)]
+    rs += [r for _, r in simulate(wk, sig, FREE, H1, spread_pips=0, slip_pips=0)]
+z = statistics.mean(rs) / (statistics.stdev(rs) / len(rs) ** 0.5)
+assert len(rs) > 3000 and abs(z) < 3, (len(rs), z)
 print("evaluate ok")

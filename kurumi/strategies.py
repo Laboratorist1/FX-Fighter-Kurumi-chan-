@@ -72,6 +72,54 @@ def rsi_bb(bars, n=20, k=2.0, lo=30, hi=70, atr_mult=1.5):
     return None
 
 
-STRATEGIES = {"ema_cross": ema_cross, "donchian": donchian, "rsi_bb": rsi_bb}
-# which timeframes each strategy runs on (PLAN.md "First strategies")
-TIMEFRAMES = {"ema_cross": ("H4",), "donchian": ("H1", "H4"), "rsi_bb": ("H1",)}
+def trend_pullback(bars, rsi_lo=40, rsi_hi=60, atr_mult=2.0, rr=2.0):
+    """Trend pullback: trade with the trend (close and EMA50 both beyond EMA200) when RSI(14) recovers from a pullback
+    (crosses back above 40 in an uptrend, below 60 in a downtrend). SL atr_mult x ATR, TP rr x the SL distance."""
+    c = [b["c"] for b in bars]
+    e50, e200 = ema(c, 50)[-1], ema(c, 200)[-1]
+    r0, r1 = rsi(c[:-1]), rsi(c)
+    d = atr_mult * atr(bars)
+    if c[-1] > e200 and e50 > e200 and r0 < rsi_lo <= r1:
+        return _signal("buy", c[-1], d, c[-1] + rr * d, f"uptrend pullback, RSI back above {rsi_lo}")
+    if c[-1] < e200 and e50 < e200 and r0 > rsi_hi >= r1:
+        return _signal("sell", c[-1], d, c[-1] - rr * d, f"downtrend pullback, RSI back below {rsi_hi}")
+    return None
+
+
+trend_pullback.window = 600  # EMA200 needs ~600 bars to forget its seed (0.25% residual)
+
+
+def london_breakout(bars, rr=2.0, max_range_atr=3.0):
+    """H1 only. Asian range = highs/lows of bars opening 00:00-06:59 UTC today. During London (bar closes 08:00-12:00 UTC),
+    the first close beyond the range trades the break. SL the other side of the range, TP rr x the SL distance.
+    Skips days whose Asian range is wider than max_range_atr x ATR (already a big move)."""
+    last = bars[-1]
+    day = last["time"] - last["time"] % 86400
+    close_hour = (last["time"] + 3600 - day) // 3600
+    if not 8 <= close_hour <= 12:
+        return None
+    asia = [b for b in bars if day <= b["time"] < day + 7 * 3600]
+    if len(asia) < 6:  # missing data (e.g. Monday after the weekend gap)
+        return None
+    hi, lo = max(b["h"] for b in asia), min(b["l"] for b in asia)
+    if hi - lo > max_range_atr * atr(bars):
+        return None
+    earlier = [b["c"] for b in bars if day + 7 * 3600 <= b["time"] < last["time"]]
+    if any(x > hi or x < lo for x in earlier):
+        return None  # range already broken today: only the first break counts
+    c = last["c"]
+    if c > hi:
+        return _signal("buy", c, c - lo, c + rr * (c - lo), "London break above the Asian range")
+    if c < lo:
+        return _signal("sell", c, hi - c, c - rr * (hi - c), "London break below the Asian range")
+    return None
+
+
+london_breakout.window = 30
+
+
+STRATEGIES = {"ema_cross": ema_cross, "donchian": donchian, "rsi_bb": rsi_bb,
+              "trend_pullback": trend_pullback, "london_breakout": london_breakout}
+# which timeframes each strategy runs on (PLAN.md "First strategies"; the last two added after the first run)
+TIMEFRAMES = {"ema_cross": ("H4",), "donchian": ("H1", "H4"), "rsi_bb": ("H1",),
+              "trend_pullback": ("H1", "H4"), "london_breakout": ("H1",)}

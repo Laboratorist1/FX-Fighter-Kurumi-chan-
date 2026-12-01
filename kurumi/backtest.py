@@ -2,6 +2,7 @@
 
 python -m kurumi.backtest fetch [years]   # download history + symbol specs into data/ (needs the cTrader env vars)
 python -m kurumi.backtest [strategy ...]   # run every strategy/pair/timeframe on the cached data, print the gate table
+python -m kurumi.backtest --no-costs ...   # sanity check: zero spread/slip/commission/swap. No-edge strategies should land near PF 1.0
 
 Fills are modelled like the live executor: entry at the next bar's open (buy at ask = bid + spread), SL/TP as distances
 from that fill. Candles are taken as bid prices (unverified for cTrader trendbars). SL and TP inside the same bar counts
@@ -108,14 +109,16 @@ def stats(trades):
             "win": sum(r > 0 for r in rs) / len(rs) if rs else 0.0, "avg_r": sum(rs) / len(rs) if rs else 0.0, "max_dd_r": dd}
 
 
-def evaluate(bars, spec, strategy, tf):
-    """Choose the session on in-sample data, then confirm it out-of-sample. Returns a result dict."""
+def evaluate(bars, spec, strategy, tf, **costs):
+    """Choose the session on in-sample data, then confirm it out-of-sample. Returns a result dict.
+    costs: spread_pips / slip_pips overrides passed to simulate."""
     f, step = STRATEGIES[strategy], PERIODS[tf][1] * 60
-    signals = [(i, s) for i in range(WINDOW - 1, len(bars)) if (s := f(bars[i - WINDOW + 1:i + 1]))]
+    w = getattr(f, "window", WINDOW)
+    signals = [(i, s) for i in range(w - 1, len(bars)) if (s := f(bars[i - w + 1:i + 1]))]
     split = bars[int(len(bars) * GATE["in_sample"])]["time"]
     best = None
     for name, hours in SESSIONS.items():
-        trades = simulate(bars, signals, spec, step, hours)
+        trades = simulate(bars, signals, spec, step, hours, **costs)
         ins, outs = stats([t for t in trades if t[0] < split]), stats([t for t in trades if t[0] >= split])
         if ins["n"] >= GATE["min_trades"] and (best is None or ins["pf"] > best["in"]["pf"]):
             best = {"session": name, "in": ins, "out": outs}
@@ -152,15 +155,19 @@ def load(pair, tf):
         return bars, spec_from_symbol(json.load(fh), pair)
 
 
-def main(names):
-    print(f"costs: spread {SPREAD_PIPS} pip, SL slip {SL_SLIP_PIPS} pip, commission x{COMMISSION_SIDES} sides, swap from symbol")
+def main(names, no_costs=False):
+    costs = {"spread_pips": 0, "slip_pips": 0} if no_costs else {}
+    print("costs: NONE (sanity check)" if no_costs else
+          f"costs: spread {SPREAD_PIPS} pip, SL slip {SL_SLIP_PIPS} pip, commission x{COMMISSION_SIDES} sides, swap from symbol")
     print(f"gate: PF >= {GATE['pf_in']} in-sample and >= {GATE['pf_out']} out-of-sample, >= {GATE['min_trades']} in-sample trades")
     print(f"{'strategy':10} {'pair':7} {'tf':3} {'session':8} {'n_in':>5} {'PF_in':>6} {'n_out':>5} {'PF_out':>6} {'maxDD_R':>7}  result")
     for strategy in names:
         for tf in TIMEFRAMES[strategy]:
             for pair in PAIRS:
                 bars, spec = load(pair, tf)
-                r = evaluate(bars, spec, strategy, tf)
+                if no_costs:
+                    spec = {**spec, "comm_usd_per_unit": 0.0, "swap_long": 0.0, "swap_short": 0.0}
+                r = evaluate(bars, spec, strategy, tf, **costs)
                 if "in" not in r:
                     print(f"{strategy:10} {pair:7} {tf:3} {'-':8} {'':>5} {'':>6} {'':>5} {'':>6} {'':>7}  FAIL ({r['why']})")
                     continue
@@ -174,4 +181,6 @@ if __name__ == "__main__":
     if a[:1] == ["fetch"]:
         fetch(float(a[1]) if a[1:] else 5)
     else:
-        main(a or list(STRATEGIES))
+        nc = "--no-costs" in a
+        a = [x for x in a if x != "--no-costs"]
+        main(a or list(STRATEGIES), nc)
