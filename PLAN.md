@@ -1,7 +1,7 @@
 # FX Fighter Kurumi-chan — Plan
 
-> **Status (2026-12-01): strategy search stopped by owner decision.** 9 pre-registered strategy families on 7 majors over 10 years,
-> none passed the backtest gate (see the trial log). Phases 0–2 are working infrastructure: approval bridge (Phase 0), cTrader client
+> **Status (2026-12-02): strategy search ended.** 9 pre-registered strategy families on 7 majors over 10 years failed the gate,
+> then the literature-backed dollar carry (trial 10) failed on 48 years of history, which by its pre-registered rule ends the search. Phases 0–2 are working infrastructure: approval bridge (Phase 0), cTrader client
 > with token refresh and risk engine (Phase 1), bias-checked backtester and history/rates download (Phase 2). Phase 3 not started.
 > To resume: add a new strategy idea as a trial-log row *before* running it, then `python -m kurumi.backtest <name>`.
 
@@ -292,7 +292,7 @@ Read 2026-10-13: Client T&Cs, Risk Disclosure, Order Execution Policy (also copy
 | 7 | 2026-12-01 | tsmom_3m D1 | same, 63-day return | fail: PF 0.82 / 0.92 (no costs 0.92 / 1.01), 663 / 285 trades |
 | 8 | 2026-12-01 | carry D1 | hold the higher-yielding currency when the OECD short-rate gap (2-month lag) is ≥ 0.5 pts; hold 21, exit at close, SL 3×ATR(20), no TP; pooled | fail: PF 1.06 / 1.28 (no broker costs 1.17 / 1.42), 417 / 178 trades |
 | 9 | 2026-12-01 | carry_trend D1 | same, only when the 63-day return agrees | fail: PF 1.02 / 1.30 (no broker costs 1.15 / 1.47), 258 / 110 trades |
-| 10 | registered 2026-12-01 | dollar_carry, monthly, 1978–2026 | basket of 7 currencies vs USD, direction by the sign of the average rate gap; full spec in "Trial 10 registration" | — |
+| 10 | 2026-12-01/02 | dollar_carry, monthly, 1978–2026 | basket of 7 currencies vs USD, direction by the sign of the average rate gap; full spec in "Trial 10 registration" | **fail**: PF 1.43 / **0.91**, t **1.96** (no broker costs: 1.62 / 1.03, t 3.12), 408 / 175 months |
 Rule: parameters are fixed before a run. No re-running a variant with tweaked numbers without adding a row.
 
 ## Phase 2 10-year run (2026-12-01, owner's PC)
@@ -426,3 +426,19 @@ exposure, so risk would have to be set per basket (e.g. dial % ÷ 7 per position
 - H.10 vs cTrader D1 month-end returns, 119 months: correlation 0.94–0.97, mean difference 0.44–0.63 %/month. Explained by
   timing: shifting H.10's own month-end by one business day gives larger differences (0.91–0.95, 0.53–0.82 %). The test uses
   H.10 only, so its month-ends are consistent.
+
+## Trial 10 result (single registered run, 2026-12-02): FAIL
+| | first 70% (1978-03..2012-02) | last 30% (2012-03..2026-09) | full: mean R/month, t, Sharpe |
+|---|---|---|---|
+| with broker costs | PF 1.43 (gate ≥ 1.3 ✓) | PF **0.91** (gate ≥ 1.2 ✗) | +0.023, t **1.96** (gate ≥ 2 ✗), 0.28 |
+| no broker costs (reported only) | PF 1.62 | PF 1.03 | +0.037, t 3.12, 0.45 |
+
+- **The documented effect reproduces where the paper looked.** Without broker costs the Sharpe ratio is 0.97 (1978–79), 0.74
+  (1980s), 0.74 (1990s), close to the paper's 0.56–0.66. That's also a check on the implementation.
+- **It decayed.** 2000s 0.39, 2010s −0.10, 2020s 0.35 (no costs). Over the last 30% it's barely positive before costs (PF 1.03),
+  and broker costs (~1 %/yr swap markup is most of it) turn it negative (PF 0.91).
+- Long the basket in 52% of months. Every pair positive before costs; with costs EURUSD (from 1999) slightly negative.
+- The out-of-sample failure isn't marginal: it fails even before costs. The t-statistic miss (1.96 vs 2.0) doesn't matter on its own.
+
+**Decision (pre-registered): the strategy search ends.** 10 strategy families tested, none passes. What remains is working
+infrastructure (Phases 0–2) and a backtesting setup that can judge future ideas honestly: register first, run once.

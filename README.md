@@ -2,7 +2,8 @@
 
 Human-in-the-loop FX bot (Pepperstone via cTrader Open API). See [PLAN.md](PLAN.md).
 
-**Status:** strategy search stopped. No tested strategy passed the backtest gate. The infrastructure below works.
+**Status:** strategy search ended. 10 pre-registered strategies failed the backtest gate, the last one (dollar carry) on
+48 years of history. The infrastructure below works. See the trial log in PLAN.md.
 
 ## Run on the VPS (Python 3.10+)
 
