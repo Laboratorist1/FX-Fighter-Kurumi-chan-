@@ -116,6 +116,8 @@ class CTrader:
                  "live": a.get("isLive", False), "broker": a.get("brokerTitleShort")} for a in r.get("ctidTraderAccount", [])]
 
     def _acc(self, **kw):
+        if not self.account:
+            raise RuntimeError("CTRADER_ACCOUNT_ID is not set. Find it with: python -m kurumi.ctrader accounts")
         return {"ctidTraderAccountId": self.account, **kw}
 
     def trader(self):
