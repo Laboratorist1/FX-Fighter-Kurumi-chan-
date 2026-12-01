@@ -236,3 +236,10 @@ Read 2026-10-13: Client T&Cs, Risk Disclosure, Order Execution Policy (also copy
   - Trading schedule (NY time): Sun 17:01 → Fri 16:55, daily break 16:59–17:01. Matches `risk.in_rollover`'s margins.
   - The `holiday` list only has 2025 dates. Don't rely on it for future closures.
   - Costs differ per symbol: read them from `symbol()` per pair rather than hard-coding.
+- **Token refresh verified on the real server** (2026-12-01): `refresh` returned a new pair, expiry 2027-01-01 07:07 UTC (~30 days),
+  and the smoke test then ran on the saved token.
+
+**Phase 1: done.** Carried into later phases:
+- Before Phase 3: a new Playground token with scope **trading** (the current one is `accounts`, read-only), then `refresh` to bootstrap it.
+- First demo trade: confirm whether the $3/lot commission is per side or round turn (deal `commission` fields).
+- Typical-spread floor for the 2× spread rule (spreads seen: 0.0–0.2 pip on EURUSD).
