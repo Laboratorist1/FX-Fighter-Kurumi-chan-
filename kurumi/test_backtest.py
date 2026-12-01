@@ -180,4 +180,9 @@ assert carry([*cb[:-1], {**cb[-1], "diff": -0.6}])["side"] == "sell"
 assert carry([*cb[:-1], {**cb[-1], "diff": 0.4}]) is None and carry([*cb[:-1], {**cb[-1], "diff": None}]) is None
 assert carry_trend(cb)["side"] == "buy"
 assert carry_trend([*cb[:-1], {**cb[-1], "diff": -1.0}]) is None   # carry says sell, trend says up
+# Rate splicing: the first series wins wherever it has a month; later ones only fill gaps (before, inside, after).
+from kurumi.rates import splice, spans
+sp = splice([("A", [("2000-02-01", "1"), ("2000-03-01", "2")]), ("B", [("2000-01-01", "9"), ("2000-02-01", "9"), ("2000-04-01", "4")])])
+assert [(d, v) for d, v, _ in sp] == [("2000-01-01", "9"), ("2000-02-01", "1"), ("2000-03-01", "2"), ("2000-04-01", "4")]
+assert spans(sp) == "B 2000-01..2000-01, A 2000-02..2000-03, B 2000-04..2000-04"
 print("evaluate ok")
