@@ -553,3 +553,9 @@ infrastructure (Phases 0–2) and a backtesting setup that can judge future idea
   The scheduled task's prompt now also treats any run before the start date as a test.
 - Measured from the test run: about 3 minutes and about $1.06 API-equivalent per run, using FRED and 13 web searches.
 - Scheduled task: `trig_018APBT1etVJTC2at6Vn8YBw`, Sundays 18:40 UTC, fresh session per run, environment `fx-fighter-kurumi`.
+- **Second test run (2026-12-02 18:36 UTC): full success**, after the owner attached the repository to the scheduled task
+  in the claude.ai scheduled-tasks page.
+  - It pushed commit `945e555` to `claude/journal`, writing only to `journal/dryrun/2026-12-02-test/`; all three files are valid.
+  - 11 web searches, about 2 minutes, about $0.76 API-equivalent.
+  - Its largest disagreement with the rules model was again USDJPY over 4 weeks: Claude 42% up, rules 57%.
+  - **Sunday 2026-12-06 18:40 UTC is the first counted forecast.**
