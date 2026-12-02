@@ -452,3 +452,33 @@ infrastructure (Phases 0–2) and a backtesting setup that can judge future idea
   rolls. Any trend test needs that handled first.
 - Step 1: `python -m kurumi.markets` (read-only) lists the account's asset classes and, for the non-FX ones, history start,
   holding cost per year, commission and a spread snapshot. No strategy is registered or tested yet.
+
+## Market inventory results (owner's account, 2026-12-02)
+- **All four asset classes exist on the account** (cTrader, Pepperstone Markets Ltd demo):
+  - indices: 22 cash index CFDs, 11 dated forwards on indices, energies and metals, 3 index perpetuals
+  - commodities: 13 cash commodity CFDs (softs, grains, base metals), 16 metals, 4 energies, 4 commodity perpetuals
+  - bonds: 7 bond forwards, plus Treasury ETFs among 95 ETF CFDs (TLT, IEF, SHY, SHV)
+  - currencies: 93 FX pairs and 3 currency indices
+  - also ~1,400 single-stock CFDs and 38 cryptos.
+- **History** (first monthly bar): US500 1994, 11 more indices 2014. Gold 1998, silver 2002. Cocoa, coffee and sugar 1995.
+  Crude, Brent and natural gas 2013–2015. **Bond forwards only since 2025-08.** Bond ETF CFDs since 2020.
+  Daily-bar depth not checked.
+- **Holding cost**, markup = −(long + short) / 2, % per year:
+  - cash indices 2.50 (benchmark ± 2.5)
+  - metals 2.2–4.9, softs and grains ~2.5–2.8, crude and Brent ~1.8, natural gas ~12, ETFs ~2.5–3.0
+  - perpetuals 0: funding is symmetric (e.g. US500 ±5.97 %/yr) plus 0.015–0.03 % commission per side
+  - dated forwards: no swap; financing is in the forward price and can't be measured from a snapshot
+  - FX majors for comparison: 0.7–1.5.
+- **Commodity CFD swaps are strongly one-sided**: natural gas long −160 %/yr and short +136, Brent +31/−35, crude +16/−19,
+  sugar −13.5/+10.9. That fits the futures curve being passed through as swap (mechanism not verified). These rates change
+  over time and their history isn't available, so commodity CFD returns can't be rebuilt from price bars.
+- **Price scaling is right for every instrument.** For example, gold is 3,626.8 USD and 578,870 JPY, a ratio of about 159.6,
+  matching USDJPY. That also settles the earlier open question about JPY prices.
+- **FRED long history** (checked 2026-12-02):
+  - stock indices: Nasdaq Composite since 1971, Nasdaq-100 since 1986, Nikkei 225 since 1949. S&P 500 and the Dow only since 2016.
+  - Treasury yields: 2-year since 1976, 5- and 10-year since 1962, 30-year since 1977.
+  - energy: WTI since 1986, Brent since 1987, Henry Hub gas since 1997. These are spot prices with no futures roll.
+  - LBMA gold is no longer on FRED.
+- **Assessment:** from the account's own data, only equity indices are testable (~12 years). Bonds (16 months) and
+  commodities (no swap history) aren't. A longer, partly synthetic version could be built from FRED: 3 stock indices,
+  US Treasuries from yields, and FX. No strategy is registered.
