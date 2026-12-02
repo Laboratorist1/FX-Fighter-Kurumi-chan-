@@ -518,7 +518,7 @@ infrastructure (Phases 0–2) and a backtesting setup that can judge future idea
 ## Journal registration (2026-12-02, before any counted forecast; pass rule and schedule approved by the owner)
 - **Start and schedule:** the first counted forecast is the scheduled run on **Sunday 2026-12-06**. After that, a run every
   Sunday at 18:40 UTC, as a fresh cloud session in the `fx-fighter-kurumi` environment. Each run follows
-  `journal/ANALYST.md` and commits only its week's folder to the **`journal`** branch. Dry runs (`journal/dryrun/`) never count.
+  `journal/ANALYST.md` and commits only its week's folder to the **`claude/journal`** branch (amended, see below). Dry runs (`journal/dryrun/`) never count.
 - **Instruments (11):** EURUSD, USDJPY, USDCAD, USDZAR, USDMXN, NAS100 (Nasdaq-100), JPN225 (Nikkei 225), Brent, WTI,
   UST2Y and UST10Y, with the FRED series in `kurumi/journal.py`.
   - USDZAR and USDMXN are still to be confirmed on the account (`python -m kurumi.markets find USDZAR USDMXN`).
@@ -543,3 +543,13 @@ infrastructure (Phases 0–2) and a backtesting setup that can judge future idea
 - **No changes after the start:** code, protocol and instruments stay fixed. A defect that forces a change goes here as a
   dated amendment, with results before and after reported separately.
 - **If a forecaster passes,** the next step is designing demo trading for it (Phase 3), not real money.
+
+### Journal registration amendments (2026-12-02, before the start; nothing counted yet)
+- **Branch `claude/journal` instead of `journal`.** Scheduled-task sessions may only push to `claude/` branches by default.
+  They also need the repository added to the scheduled task itself (owner action). The first test run (2026-12-02)
+  did every step but couldn't push (403) for that reason, so nothing was recorded.
+- **Scoring ignores folders dated before 2026-12-06** (`journal.START`). That test run's instruction to write into
+  `journal/dryrun/` wasn't applied, so a pre-start folder could have reached `journal/forecasts/`.
+  The scheduled task's prompt now also treats any run before the start date as a test.
+- Measured from the test run: about 3 minutes and about $1.06 API-equivalent per run, using FRED and 13 web searches.
+- Scheduled task: `trig_018APBT1etVJTC2at6Vn8YBw`, Sundays 18:40 UTC, fresh session per run, environment `fx-fighter-kurumi`.

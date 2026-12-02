@@ -46,6 +46,7 @@ HORIZONS = {"1w": 7, "4w": 28}
 LOOKBACK = 260          # weekly points (5 years) for size cut points and terciles
 K_DIR, K_SIZE = 50, 30  # shrinkage pseudo-counts toward 50% and toward one third
 FORECASTERS = ("baseline", "rules", "claude")
+START = date(2026, 12, 6)  # registered first counted forecast: earlier folders (tests) are never scored
 SIZES = ("low", "medium", "high")
 
 
@@ -334,12 +335,18 @@ def rps(probs, cls):
     return total / 2
 
 
-def score(root=FORECASTS):
+def score(root=FORECASTS, start=START):
     """Per forecaster and horizon: mean Brier (direction) and RPS (size) over all scorable forecasts, the same for the
-    baseline on the same items, and t-statistics of the weekly mean improvement over the baseline."""
+    baseline on the same items, and t-statistics of the weekly mean improvement over the baseline.
+    Folders dated before `start`, or not named as a date, are ignored."""
     rows = {}  # (forecaster, horizon) -> {week: [(brier, brier_base, rps, rps_base)]}
     for d in sorted(os.listdir(root)) if os.path.isdir(root) else []:
-        day = date.fromisoformat(d)
+        try:
+            day = date.fromisoformat(d)
+        except ValueError:
+            continue
+        if day < start:
+            continue
         docs = {}
         for name in FORECASTERS:
             p = os.path.join(root, d, f"{name}.json")

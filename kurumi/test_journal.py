@@ -100,7 +100,9 @@ for k in range(30):
     d = date(2024, 1, 7) + timedelta(days=7 * k)
     J.write(d, "baseline", J.baseline_forecast(d))
     J.write(d, "rules", J.rules_forecast(d, earliest=date(2016, 1, 1)))
-res = {(r["forecaster"], r["horizon"]): r for r in J.score(J.FORECASTS)}
+assert J.score(J.FORECASTS) == []  # all these folders predate the registered start: never scored by default
+os.makedirs(os.path.join(J.FORECASTS, "2024-01-07-test"), exist_ok=True)  # test folders don't break scoring
+res = {(r["forecaster"], r["horizon"]): r for r in J.score(J.FORECASTS, start=date(2000, 1, 1))}
 r = res[("rules", "1w")]
 assert r["weeks"] == 30 and r["items"] == 30 * len(J.UNIVERSE) and abs(r["brier"] - 0.25) < 0.02, r
 assert all(0.3 < x["p_up"] < 0.7 for s in J.rules_forecast(date(2024, 1, 7), earliest=date(2016, 1, 1)).values()
