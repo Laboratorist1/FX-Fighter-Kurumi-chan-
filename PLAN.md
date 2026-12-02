@@ -442,3 +442,13 @@ exposure, so risk would have to be set per basket (e.g. dial % ÷ 7 per position
 
 **Decision (pre-registered): the strategy search ends.** 10 strategy families tested, none passes. What remains is working
 infrastructure (Phases 0–2) and a backtesting setup that can judge future ideas honestly: register first, run once.
+
+## Exploring other markets (started 2026-12-02)
+- Owner asked whether Pepperstone offers the markets behind the multi-asset trend-following evidence (stock indices, bonds,
+  commodities, currencies). Pepperstone's own pages advertise all four as CFDs: 20+ indices, ~40 commodities, six bond CFDs
+  priced off futures (US 2/5/10/30-year, UK 10-year gilt, Bund/Buxl). One third-party review says no bonds. Not yet verified for
+  this account (Bahamas entity, cTrader): availability, history depth, holding costs.
+- Bond CFDs track the front-month future and roll quarterly with a swap charge at the roll, so their price history can jump at
+  rolls. Any trend test needs that handled first.
+- Step 1: `python -m kurumi.markets` (read-only) lists the account's asset classes and, for the non-FX ones, history start,
+  holding cost per year, commission and a spread snapshot. No strategy is registered or tested yet.
