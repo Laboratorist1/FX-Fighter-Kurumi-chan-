@@ -6,8 +6,8 @@ after yours, in step 6.
 
 Run from the repository root, in this order.
 
-1. `python -m kurumi.journal fetch`
-2. `python -m kurumi.journal snapshot`, then read `journal/forecasts/<today>/snapshot.md`.
+1. `python3 -m kurumi.journal fetch`
+2. `python3 -m kurumi.journal snapshot`, then read `journal/forecasts/<today>/snapshot.md`.
 3. Research the context with web search, and note the sources you used:
    - the past week: central bank decisions and guidance (Fed, ECB, BoJ, Bank of Canada, SARB, Banxico), major data
      releases and surprises, oil supply and demand news, risk events
@@ -29,9 +29,9 @@ Run from the repository root, in this order.
    - Scoring is Brier for direction and ranked probability score for size, against 50% and one third. Overconfidence is
      punished hard. Stay near 50% unless the evidence is strong and specific. Size is usually more predictable than
      direction: use recent volatility and scheduled events.
-5. `python -m kurumi.journal validate journal/forecasts/<today>/claude.json`. Fix the file until it says `valid`.
-6. `python -m kurumi.journal rules` writes `baseline.json` and `rules.json`.
-7. `python -m kurumi.journal score` and save its output as `journal/forecasts/<today>/score.txt`.
+5. `python3 -m kurumi.journal validate journal/forecasts/<today>/claude.json`. Fix the file until it says `valid`.
+6. `python3 -m kurumi.journal rules` writes `baseline.json` and `rules.json`.
+7. `python3 -m kurumi.journal score` and save its output as `journal/forecasts/<today>/score.txt`.
 8. Commit only `journal/forecasts/<today>/` and push. The commit time is the record that the forecasts came first.
 
 Rules: never edit code, this protocol or earlier weeks' files. If a step fails, write what failed into

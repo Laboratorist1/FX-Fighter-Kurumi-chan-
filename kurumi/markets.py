@@ -2,6 +2,7 @@
 
 python -m kurumi.markets     # asset classes and categories; for each non-FX class with <= DETAIL_MAX symbols: when its
                              # monthly history starts, current price, holding cost per year, commission, spread snapshot
+python -m kurumi.markets find USDZAR USDMXN   # are these symbols on the account? history start, costs; near matches if not
 """
 import re
 import sys
@@ -150,5 +151,49 @@ def main():
               f"{start or '-':>7} {price if price else 0:11.5g} {swaps} {commission_text(f) if f else '?':>14} {spread}")
 
 
+def norm(name):
+    return name.replace("/", "").replace("_", "").upper()
+
+
+def find_lines(c, wanted, syms, cats, full_of):
+    """Report lines for `find`: one per wanted symbol, with near matches (same currency code) when it's missing."""
+    by_name = {norm(s.get("symbolName", "")): s for s in syms}
+    now_ms = int(time.time() * 1000)
+    lines = []
+    for w in wanted:
+        s = by_name.get(norm(w))
+        if s is None:
+            codes = {norm(w)[:3], norm(w)[3:6]} - {"USD", ""}
+            near = sorted(x.get("symbolName", "") for x in syms if any(cd in norm(x.get("symbolName", "")) for cd in codes))
+            lines.append(f"{w}: NOT on this account" + (f" (symbols with {'/'.join(sorted(codes))}: {', '.join(near[:15])})"
+                                                        if near else ""))
+            continue
+        f = full_of(s["symbolId"])
+        start, price = first_bar(c, s["symbolId"], now_ms)
+        swaps = ""
+        if price and f:
+            lo, sh = per_year(f, f.get("swapLong", 0), price), per_year(f, f.get("swapShort", 0), price)
+            swaps = f", swap long {lo:+.2f} / short {sh:+.2f} %/yr (markup {-(lo + sh) / 2:.2f})"
+        cat = cats.get(s.get("symbolCategoryId"), (None, "?"))[1]
+        lines.append(f"{w}: found as {s.get('symbolName')} ({s.get('description', '')}, {cat}), history from {start}, "
+                     f"price {price:g}{swaps}, commission {commission_text(f) if f else '?'}")
+    return lines
+
+
+def find(wanted):
+    with CTrader() as c:
+        cats = {k["id"]: (k["assetClassId"], k["name"]) for k in call(c, CATEGORIES, c._acc()).get("symbolCategory", [])}
+        syms = [s for s in call(c, SYMBOLS, c._acc()).get("symbol", []) if s.get("enabled", True)]
+        full_of = lambda sid: (call(c, SYMBOL_BY_ID, c._acc(symbolId=[sid])).get("symbol") or [{}])[0]
+        for line in find_lines(c, wanted, syms, cats, full_of):
+            print(line)
+
+
 if __name__ == "__main__":
-    main() if sys.argv[1:] == [] else sys.exit(__doc__)
+    a = sys.argv[1:]
+    if not a:
+        main()
+    elif a[0] == "find" and a[1:]:
+        find(a[1:])
+    else:
+        sys.exit(__doc__)

@@ -483,7 +483,7 @@ infrastructure (Phases 0–2) and a backtesting setup that can judge future idea
   commodities (no swap history) aren't. A longer, partly synthetic version could be built from FRED: 3 stock indices,
   US Treasuries from yields, and FX. No strategy is registered.
 
-## Live forecast journal (designed 2026-12-02, not yet registered or started)
+## Live forecast journal (designed 2026-12-02; registered below)
 - Owner's idea: a model that uses current economic context, judged by a **live test** rather than a backtest. A live
   test avoids revised data and an AI model's knowledge of past outcomes, because forecasts are recorded before outcomes exist.
 - Owner's decisions:
@@ -514,3 +514,32 @@ infrastructure (Phases 0–2) and a backtesting setup that can judge future idea
   - WTI's negative price in 2020 is handled as missing data.
   - The Fed's exchange rates arrive 1–2 weeks late, so the snapshot says so and the analyst checks today's levels in the news.
   - The Sep–Nov 2026 oil spike is genuine: smooth in both Brent and WTI, and matching the account's prices.
+
+## Journal registration (2026-12-02, before any counted forecast; pass rule and schedule approved by the owner)
+- **Start and schedule:** the first counted forecast is the scheduled run on **Sunday 2026-12-06**. After that, a run every
+  Sunday at 18:40 UTC, as a fresh cloud session in the `fx-fighter-kurumi` environment. Each run follows
+  `journal/ANALYST.md` and commits only its week's folder to the **`journal`** branch. Dry runs (`journal/dryrun/`) never count.
+- **Instruments (11):** EURUSD, USDJPY, USDCAD, USDZAR, USDMXN, NAS100 (Nasdaq-100), JPN225 (Nikkei 225), Brent, WTI,
+  UST2Y and UST10Y, with the FRED series in `kurumi/journal.py`.
+  - USDZAR and USDMXN are still to be confirmed on the account (`python -m kurumi.markets find USDZAR USDMXN`).
+  - A missing one is replaced **before the start** by the next eligible instrument in the effective-N order: USDCHF, then
+    GBPUSD. (US30 and US500 are skipped because FRED has only 10 years of them.)
+- **Forecasters:** `baseline` (50%, one third per size class), `rules` (`kurumi/journal.py` at this commit) and `claude`
+  (`journal/ANALYST.md` at this commit, which writes its file before the rules run).
+- **Forecasts:** for each instrument and for 1 and 4 weeks: P(up), and P(low / medium / high).
+  - A horizon runs from the first daily observation after the forecast date to the first observation at least 7 or 28
+    days later.
+  - Treasuries count as bond prices (up = yield down).
+  - Size classes are thirds of the instrument's own moves over the previous 5 years, with cut points fixed at the
+    forecast date.
+- **Scores:** Brier for direction, ranked probability score for size, each against the baseline on the same items.
+- **Primary test (approved):** the 1-week direction score.
+  - Each week, take the mean improvement over the baseline across the instruments; then a one-sided t-test over weeks.
+  - At the **24-month checkpoint** (runs to 2028-11-26, scored once their outcomes are in), `rules` and `claude` each
+    pass only if **t ≥ 1.96**. That is 5% split over the two comparisons.
+  - The **12-month checkpoint** is a report only, with no decision.
+  - Secondary, reported only: 4-week direction, size scores for both horizons, and the average of `rules` and `claude`.
+- **Missing weeks** stay missing: no filling in, and a failed run leaves `FAILED.txt`.
+- **No changes after the start:** code, protocol and instruments stay fixed. A defect that forces a change goes here as a
+  dated amendment, with results before and after reported separately.
+- **If a forecaster passes,** the next step is designing demo trading for it (Phase 3), not real money.

@@ -77,4 +77,16 @@ assert M.spread_snapshot(Spots(ev), [7, 8], seconds=1) == {7: (4999.0, 5001.0)}
 # Detail only for non-FX classes small enough to list.
 by_class = {"Forex": [0] * 70, "FX Crosses": [0] * 5, "Indices": [0] * 25, "Shares": [0] * 1100, "Metals": [0] * 10}
 assert M.detail_classes(by_class) == ["Indices", "Metals"]
+# find: present symbols report history and costs; missing ones list near matches by currency code.
+syms = [{"symbolId": 1, "symbolName": "USDZAR", "description": "US Dollar vs South African Rand", "symbolCategoryId": 5},
+        {"symbolId": 2, "symbolName": "EURZAR", "symbolCategoryId": 5}, {"symbolId": 3, "symbolName": "EURUSD", "symbolCategoryId": 5}]
+full = {1: {"swapCalculationType": 0, "pipPosition": 4, "swapLong": 3.0, "swapShort": -9.0, "commissionType": 2,
+            "preciseTradingCommissionRate": 300000000}}
+lines = M.find_lines(Stub([{"trendbar": bars(2016, 2026), "hasMore": False}]), ["USD/ZAR", "USDMXN"], syms, {5: (1, "FX Exotics")},
+                     lambda sid: full.get(sid, {}))
+assert lines[0].startswith("USD/ZAR: found as USDZAR (US Dollar vs South African Rand, FX Exotics), history from 2016-01")
+assert "commission $3/lot" in lines[0] and "markup" in lines[0]
+assert lines[1] == "USDMXN: NOT on this account"  # no symbol contains MXN
+lines = M.find_lines(Stub([]), ["GBPZAR"], syms, {}, lambda sid: {})  # missing, but other ZAR pairs exist
+assert lines == ["GBPZAR: NOT on this account (symbols with GBP/ZAR: EURZAR, USDZAR)"], lines
 print("markets ok")
