@@ -482,3 +482,35 @@ infrastructure (Phases 0–2) and a backtesting setup that can judge future idea
 - **Assessment:** from the account's own data, only equity indices are testable (~12 years). Bonds (16 months) and
   commodities (no swap history) aren't. A longer, partly synthetic version could be built from FRED: 3 stock indices,
   US Treasuries from yields, and FX. No strategy is registered.
+
+## Live forecast journal (designed 2026-12-02, not yet registered or started)
+- Owner's idea: a model that uses current economic context, judged by a **live test** rather than a backtest. A live
+  test avoids revised data and an AI model's knowledge of past outcomes, because forecasts are recorded before outcomes exist.
+- Owner's decisions:
+  - forecasters: baseline, rules model and Claude analyst; no personal forecasts for now
+  - weekly runs, forecasting the next week and the next 4 weeks: direction (P up) plus size (low / medium / high)
+  - forecasts only, no trading; trading wouldn't add usable insight yet
+  - checkpoints at 12 and 24 months
+  - markets: as many as give the best result.
+- **Market choice (evidence):** weekly returns 2017–2026 from FRED, effective number of independent markets = N² / Σρ².
+  - 7 FX majors alone: 2.3. Adding stock indices, oil and Treasuries: 4.6.
+  - Emerging-market currencies on top of all that lower it, because near-duplicates overweight the same moves.
+  - A greedy search peaks at **11 instruments, 5.6 effective**: EURUSD, USDJPY, USDCAD, USDZAR, USDMXN, Nasdaq-100,
+    Nikkei 225, Brent, WTI, UST2Y and UST10Y (Treasuries scored as bond price, i.e. minus the yield change).
+  - All 11 are scorable from FRED daily data and tradable on the account. USDZAR and USDMXN availability on the account
+    is not yet confirmed.
+- **Power:** telling a 55% hit rate from 50% takes ~300–600 independent forecasts, about 1–2 years at ~5.6 per week.
+  A 53% edge takes ~1,700.
+- **Code:** `kurumi/journal.py`, with the protocol in `journal/ANALYST.md`. The rules model uses shrunk historical
+  frequencies since 1990:
+  - direction cells: 12-week trend, carry (FX), 4-week change in Chicago Fed financial conditions
+  - size cells: the instrument's 20-day volatility tercile and the VIX tercile
+  - only outcomes known before the forecast date; a test checks that changing later data doesn't change the forecast.
+- Size classes: thirds of the instrument's own moves over the previous 5 years, cut points fixed at forecast time.
+  Scores: Brier (direction) and ranked probability score (size), against the 50% / one-third baseline.
+- **Dry run 2026-12-02** (`journal/dryrun/`, never scored): all three forecasters produced valid files.
+  Rules and Claude disagree most on USDJPY over 4 weeks (rules 0.57 up, Claude 0.46, citing intervention risk and the
+  expected BoJ hike) and on oil and UST10Y. Data checks done in the dry run:
+  - WTI's negative price in 2020 is handled as missing data.
+  - The Fed's exchange rates arrive 1–2 weeks late, so the snapshot says so and the analyst checks today's levels in the news.
+  - The Sep–Nov 2026 oil spike is genuine: smooth in both Brent and WTI, and matching the account's prices.

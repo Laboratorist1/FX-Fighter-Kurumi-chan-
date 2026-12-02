@@ -17,7 +17,8 @@ from datetime import datetime, timezone
 # series is missing; AUD's 3-month rate covers 1968-90, before its call-rate series starts.
 SERIES = {"USD": ["IRSTCI01USM156N"], "EUR": ["IRSTCI01EZM156N", "IRSTCI01DEM156N"], "GBP": ["IRSTCI01GBM156N"],
           "JPY": ["IRSTCI01JPM156N"], "CHF": ["IRSTCI01CHM156N"], "CAD": ["IRSTCI01CAM156N"],
-          "AUD": ["IRSTCI01AUM156N", "IR3TIB01AUM156N"], "NZD": ["IRSTCI01NZM156N", "IR3TIB01NZM156N"]}
+          "AUD": ["IRSTCI01AUM156N", "IR3TIB01AUM156N"], "NZD": ["IRSTCI01NZM156N", "IR3TIB01NZM156N"],
+          "ZAR": ["IRSTCI01ZAM156N", "IR3TIB01ZAM156N"], "MXN": ["IRSTCI01MXM156N", "IR3TIB01MXM156N"]}  # journal: USDZAR, USDMXN
 LAG = 62 * 86400     # a monthly value dated the 1st is used ~2 months later (publication lag; no peeking ahead)
 STALE = 120 * 86400  # beyond this since the last usable value, the rate counts as unknown
 DATA = "data"

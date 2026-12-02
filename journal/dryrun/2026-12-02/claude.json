@@ -1,0 +1,227 @@
+{
+ "forecaster": "claude",
+ "date": "2026-12-02",
+ "note": "DRY RUN, not counted. Sources: Gulf News / Nation Thailand (oil, Nov 16-18), investingLive (BoJ poll, yen), FXStreet / Trading Economics (peso, rand). No dated 2026 source found for the Fed's December meeting.",
+ "forecasts": {
+  "EURUSD": {
+   "1w": {
+    "p_up": 0.47,
+    "size": [
+     0.38,
+     0.37,
+     0.25
+    ],
+    "why": "dollar trend up (12w -6.4%), USD carry +1.4 pts; low volatility but Fed meeting and US data inside 4w"
+   },
+   "4w": {
+    "p_up": 0.46,
+    "size": [
+     0.33,
+     0.37,
+     0.3
+    ],
+    "why": "dollar trend up (12w -6.4%), USD carry +1.4 pts; low volatility but Fed meeting and US data inside 4w"
+   }
+  },
+  "USDJPY": {
+   "1w": {
+    "p_up": 0.5,
+    "size": [
+     0.4,
+     0.35,
+     0.25
+    ],
+    "why": "near 160 with intervention risk and an expected BoJ hike on Dec 17-18 vs wide rate gap: two-sided, event risk inside 4w"
+   },
+   "4w": {
+    "p_up": 0.46,
+    "size": [
+     0.28,
+     0.36,
+     0.36
+    ],
+    "why": "near 160 with intervention risk and an expected BoJ hike on Dec 17-18 vs wide rate gap: two-sided, event risk inside 4w"
+   }
+  },
+  "USDCAD": {
+   "1w": {
+    "p_up": 0.52,
+    "size": [
+     0.33,
+     0.37,
+     0.3
+    ],
+    "why": "oil down ~20% in November weighs on CAD; trend up"
+   },
+   "4w": {
+    "p_up": 0.53,
+    "size": [
+     0.3,
+     0.37,
+     0.33
+    ],
+    "why": "oil down ~20% in November weighs on CAD; trend up"
+   }
+  },
+  "USDZAR": {
+   "1w": {
+    "p_up": 0.5,
+    "size": [
+     0.3,
+     0.35,
+     0.35
+    ],
+    "why": "rand had its worst week in 8 months; high ZAR carry vs EM pressure: no edge on direction, moves stay large"
+   },
+   "4w": {
+    "p_up": 0.5,
+    "size": [
+     0.3,
+     0.36,
+     0.34
+    ],
+    "why": "rand had its worst week in 8 months; high ZAR carry vs EM pressure: no edge on direction, moves stay large"
+   }
+  },
+  "USDMXN": {
+   "1w": {
+    "p_up": 0.51,
+    "size": [
+     0.25,
+     0.33,
+     0.42
+    ],
+    "why": "peso at weakest since Aug 2025 after Banxico cut; high volatility tercile"
+   },
+   "4w": {
+    "p_up": 0.5,
+    "size": [
+     0.25,
+     0.33,
+     0.42
+    ],
+    "why": "peso at weakest since Aug 2025 after Banxico cut; high volatility tercile"
+   }
+  },
+  "NAS100": {
+   "1w": {
+    "p_up": 0.53,
+    "size": [
+     0.28,
+     0.37,
+     0.35
+    ],
+    "why": "rebounded +4.9% last week after AI-spending selloff; slight long-run upward drift; high volatility"
+   },
+   "4w": {
+    "p_up": 0.55,
+    "size": [
+     0.25,
+     0.37,
+     0.38
+    ],
+    "why": "rebounded +4.9% last week after AI-spending selloff; slight long-run upward drift; high volatility"
+   }
+  },
+  "JPN225": {
+   "1w": {
+    "p_up": 0.52,
+    "size": [
+     0.28,
+     0.35,
+     0.37
+    ],
+    "why": "fell ~7% in November, rebounding; BoJ hike and yen moves add risk inside 4w"
+   },
+   "4w": {
+    "p_up": 0.52,
+    "size": [
+     0.25,
+     0.35,
+     0.4
+    ],
+    "why": "fell ~7% in November, rebounding; BoJ hike and yen moves add risk inside 4w"
+   }
+  },
+  "Brent": {
+   "1w": {
+    "p_up": 0.48,
+    "size": [
+     0.24,
+     0.33,
+     0.43
+    ],
+    "why": "IEA sees Q4 surplus of 1.7 mb/d after exports recovered; Hormuz attacks are the upside risk; very volatile"
+   },
+   "4w": {
+    "p_up": 0.46,
+    "size": [
+     0.24,
+     0.34,
+     0.42
+    ],
+    "why": "IEA sees Q4 surplus of 1.7 mb/d after exports recovered; Hormuz attacks are the upside risk; very volatile"
+   }
+  },
+  "WTI": {
+   "1w": {
+    "p_up": 0.48,
+    "size": [
+     0.24,
+     0.33,
+     0.43
+    ],
+    "why": "same as Brent; US inventories building"
+   },
+   "4w": {
+    "p_up": 0.46,
+    "size": [
+     0.24,
+     0.34,
+     0.42
+    ],
+    "why": "same as Brent; US inventories building"
+   }
+  },
+  "UST2Y": {
+   "1w": {
+    "p_up": 0.5,
+    "size": [
+     0.27,
+     0.35,
+     0.38
+    ],
+    "why": "Fed path unclear (nothing dated found); payrolls, CPI and the Fed meeting fall inside the window"
+   },
+   "4w": {
+    "p_up": 0.5,
+    "size": [
+     0.27,
+     0.35,
+     0.38
+    ],
+    "why": "Fed path unclear (nothing dated found); payrolls, CPI and the Fed meeting fall inside the window"
+   }
+  },
+  "UST10Y": {
+   "1w": {
+    "p_up": 0.5,
+    "size": [
+     0.32,
+     0.36,
+     0.32
+    ],
+    "why": "no strong view; medium volatility"
+   },
+   "4w": {
+    "p_up": 0.5,
+    "size": [
+     0.3,
+     0.37,
+     0.33
+    ],
+    "why": "no strong view; medium volatility"
+   }
+  }
+ }
+}

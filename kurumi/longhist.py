@@ -27,6 +27,9 @@ def foreign(pair):
     return pair[3:] if pair.startswith("USD") else pair[:3]
 
 
+CCYS = ["USD"] + [foreign(p) for p in FX]  # the rate series these pairs need
+
+
 def ts(date):
     return int(datetime.strptime(date, "%Y-%m-%d").replace(tzinfo=timezone.utc).timestamp())
 
@@ -57,7 +60,7 @@ def month_ends(rows):
 def coverage():
     """Which foreign currencies have a month-end price and usable rates (lag/staleness rules applied), month by month."""
     fx = {p: month_ends(load_fx(p)) for p in FX}
-    rt = {c: rates.load(c) for c in rates.SERIES}
+    rt = {c: rates.load(c) for c in CCYS}
     months = sorted({m for v in fx.values() for m in v})
     first = {}
     usable = {}
@@ -84,7 +87,7 @@ def coverage():
 
 def check():
     """Owner's PC: needs data/<PAIR>_D1.csv and data/<PAIR>.json from kurumi.backtest fetch."""
-    rt = {c: rates.load(c) for c in rates.SERIES}
+    rt = {c: rates.load(c) for c in CCYS}
     print(f"{'pair':7} {'months':>6} {'corr':>6} {'mean|diff|%':>11}   {'markup %/yr':>11} {'swap gap %':>10} {'FRED gap %':>10} "
           f"{'commission':>14}")
     for pair in FX:
@@ -253,7 +256,7 @@ def broker_costs():
 
 def run():
     fx = {p: load_fx(p) for p in FX}
-    raw = {c: rates.read(c) for c in rates.SERIES}
+    raw = {c: rates.read(c) for c in CCYS}
     costs, fallback = broker_costs()
     print("trial 10: dollar carry, as registered in PLAN.md")
     for p in FX:
