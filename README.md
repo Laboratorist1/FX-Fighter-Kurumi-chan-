@@ -29,4 +29,8 @@ python3 -m kurumi.rates              # download historical interest rates (FRED)
 python3 -m kurumi.longhist           # long history: Fed H.10 daily FX + rates from FRED, prints coverage
 python3 -m kurumi.longhist check     # compare H.10 with cTrader D1, print the broker's swap markup and commission per pair
 python3 -m kurumi.test_longhist      # offline self-test: dollar carry (trial 10) on synthetic data
+python3 -m kurumi.markets            # read-only inventory: what the account can trade beyond FX, history start, holding costs
+python3 -m kurumi.test_markets       # offline self-test: inventory helpers
+python3 -m kurumi.journal fetch      # live forecast journal (see journal/ANALYST.md): data from FRED
+python3 -m kurumi.test_journal       # offline self-test: journal (outcomes, size classes, scoring, no peeking)
 ```

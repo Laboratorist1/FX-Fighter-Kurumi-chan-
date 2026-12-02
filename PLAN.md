@@ -442,3 +442,120 @@ exposure, so risk would have to be set per basket (e.g. dial % ÷ 7 per position
 
 **Decision (pre-registered): the strategy search ends.** 10 strategy families tested, none passes. What remains is working
 infrastructure (Phases 0–2) and a backtesting setup that can judge future ideas honestly: register first, run once.
+
+## Exploring other markets (started 2026-12-02)
+- Owner asked whether Pepperstone offers the markets behind the multi-asset trend-following evidence (stock indices, bonds,
+  commodities, currencies). Pepperstone's own pages advertise all four as CFDs: 20+ indices, ~40 commodities, six bond CFDs
+  priced off futures (US 2/5/10/30-year, UK 10-year gilt, Bund/Buxl). One third-party review says no bonds. Not yet verified for
+  this account (Bahamas entity, cTrader): availability, history depth, holding costs.
+- Bond CFDs track the front-month future and roll quarterly with a swap charge at the roll, so their price history can jump at
+  rolls. Any trend test needs that handled first.
+- Step 1: `python -m kurumi.markets` (read-only) lists the account's asset classes and, for the non-FX ones, history start,
+  holding cost per year, commission and a spread snapshot. No strategy is registered or tested yet.
+
+## Market inventory results (owner's account, 2026-12-02)
+- **All four asset classes exist on the account** (cTrader, Pepperstone Markets Ltd demo):
+  - indices: 22 cash index CFDs, 11 dated forwards on indices, energies and metals, 3 index perpetuals
+  - commodities: 13 cash commodity CFDs (softs, grains, base metals), 16 metals, 4 energies, 4 commodity perpetuals
+  - bonds: 7 bond forwards, plus Treasury ETFs among 95 ETF CFDs (TLT, IEF, SHY, SHV)
+  - currencies: 93 FX pairs and 3 currency indices
+  - also ~1,400 single-stock CFDs and 38 cryptos.
+- **History** (first monthly bar): US500 1994, 11 more indices 2014. Gold 1998, silver 2002. Cocoa, coffee and sugar 1995.
+  Crude, Brent and natural gas 2013–2015. **Bond forwards only since 2025-08.** Bond ETF CFDs since 2020.
+  Daily-bar depth not checked.
+- **Holding cost**, markup = −(long + short) / 2, % per year:
+  - cash indices 2.50 (benchmark ± 2.5)
+  - metals 2.2–4.9, softs and grains ~2.5–2.8, crude and Brent ~1.8, natural gas ~12, ETFs ~2.5–3.0
+  - perpetuals 0: funding is symmetric (e.g. US500 ±5.97 %/yr) plus 0.015–0.03 % commission per side
+  - dated forwards: no swap; financing is in the forward price and can't be measured from a snapshot
+  - FX majors for comparison: 0.7–1.5.
+- **Commodity CFD swaps are strongly one-sided**: natural gas long −160 %/yr and short +136, Brent +31/−35, crude +16/−19,
+  sugar −13.5/+10.9. That fits the futures curve being passed through as swap (mechanism not verified). These rates change
+  over time and their history isn't available, so commodity CFD returns can't be rebuilt from price bars.
+- **Price scaling is right for every instrument.** For example, gold is 3,626.8 USD and 578,870 JPY, a ratio of about 159.6,
+  matching USDJPY. That also settles the earlier open question about JPY prices.
+- **FRED long history** (checked 2026-12-02):
+  - stock indices: Nasdaq Composite since 1971, Nasdaq-100 since 1986, Nikkei 225 since 1949. S&P 500 and the Dow only since 2016.
+  - Treasury yields: 2-year since 1976, 5- and 10-year since 1962, 30-year since 1977.
+  - energy: WTI since 1986, Brent since 1987, Henry Hub gas since 1997. These are spot prices with no futures roll.
+  - LBMA gold is no longer on FRED.
+- **Assessment:** from the account's own data, only equity indices are testable (~12 years). Bonds (16 months) and
+  commodities (no swap history) aren't. A longer, partly synthetic version could be built from FRED: 3 stock indices,
+  US Treasuries from yields, and FX. No strategy is registered.
+
+## Live forecast journal (designed 2026-12-02; registered below)
+- Owner's idea: a model that uses current economic context, judged by a **live test** rather than a backtest. A live
+  test avoids revised data and an AI model's knowledge of past outcomes, because forecasts are recorded before outcomes exist.
+- Owner's decisions:
+  - forecasters: baseline, rules model and Claude analyst; no personal forecasts for now
+  - weekly runs, forecasting the next week and the next 4 weeks: direction (P up) plus size (low / medium / high)
+  - forecasts only, no trading; trading wouldn't add usable insight yet
+  - checkpoints at 12 and 24 months
+  - markets: as many as give the best result.
+- **Market choice (evidence):** weekly returns 2017–2026 from FRED, effective number of independent markets = N² / Σρ².
+  - 7 FX majors alone: 2.3. Adding stock indices, oil and Treasuries: 4.6.
+  - Emerging-market currencies on top of all that lower it, because near-duplicates overweight the same moves.
+  - A greedy search peaks at **11 instruments, 5.6 effective**: EURUSD, USDJPY, USDCAD, USDZAR, USDMXN, Nasdaq-100,
+    Nikkei 225, Brent, WTI, UST2Y and UST10Y (Treasuries scored as bond price, i.e. minus the yield change).
+  - All 11 are scorable from FRED daily data and tradable on the account. USDZAR and USDMXN availability on the account
+    is not yet confirmed.
+- **Power:** telling a 55% hit rate from 50% takes ~300–600 independent forecasts, about 1–2 years at ~5.6 per week.
+  A 53% edge takes ~1,700.
+- **Code:** `kurumi/journal.py`, with the protocol in `journal/ANALYST.md`. The rules model uses shrunk historical
+  frequencies since 1990:
+  - direction cells: 12-week trend, carry (FX), 4-week change in Chicago Fed financial conditions
+  - size cells: the instrument's 20-day volatility tercile and the VIX tercile
+  - only outcomes known before the forecast date; a test checks that changing later data doesn't change the forecast.
+- Size classes: thirds of the instrument's own moves over the previous 5 years, cut points fixed at forecast time.
+  Scores: Brier (direction) and ranked probability score (size), against the 50% / one-third baseline.
+- **Dry run 2026-12-02** (`journal/dryrun/`, never scored): all three forecasters produced valid files.
+  Rules and Claude disagree most on USDJPY over 4 weeks (rules 0.57 up, Claude 0.46, citing intervention risk and the
+  expected BoJ hike) and on oil and UST10Y. Data checks done in the dry run:
+  - WTI's negative price in 2020 is handled as missing data.
+  - The Fed's exchange rates arrive 1–2 weeks late, so the snapshot says so and the analyst checks today's levels in the news.
+  - The Sep–Nov 2026 oil spike is genuine: smooth in both Brent and WTI, and matching the account's prices.
+
+## Journal registration (2026-12-02, before any counted forecast; pass rule and schedule approved by the owner)
+- **Start and schedule:** the first counted forecast is the scheduled run on **Sunday 2026-12-06**. After that, a run every
+  Sunday at 18:40 UTC, as a fresh cloud session in the `fx-fighter-kurumi` environment. Each run follows
+  `journal/ANALYST.md` and commits only its week's folder to the **`claude/journal`** branch (amended, see below). Dry runs (`journal/dryrun/`) never count.
+- **Instruments (11):** EURUSD, USDJPY, USDCAD, USDZAR, USDMXN, NAS100 (Nasdaq-100), JPN225 (Nikkei 225), Brent, WTI,
+  UST2Y and UST10Y, with the FRED series in `kurumi/journal.py`.
+  - USDZAR and USDMXN are still to be confirmed on the account (`python -m kurumi.markets find USDZAR USDMXN`).
+  - A missing one is replaced **before the start** by the next eligible instrument in the effective-N order: USDCHF, then
+    GBPUSD. (US30 and US500 are skipped because FRED has only 10 years of them.)
+- **Forecasters:** `baseline` (50%, one third per size class), `rules` (`kurumi/journal.py` at this commit) and `claude`
+  (`journal/ANALYST.md` at this commit, which writes its file before the rules run).
+- **Forecasts:** for each instrument and for 1 and 4 weeks: P(up), and P(low / medium / high).
+  - A horizon runs from the first daily observation after the forecast date to the first observation at least 7 or 28
+    days later.
+  - Treasuries count as bond prices (up = yield down).
+  - Size classes are thirds of the instrument's own moves over the previous 5 years, with cut points fixed at the
+    forecast date.
+- **Scores:** Brier for direction, ranked probability score for size, each against the baseline on the same items.
+- **Primary test (approved):** the 1-week direction score.
+  - Each week, take the mean improvement over the baseline across the instruments; then a one-sided t-test over weeks.
+  - At the **24-month checkpoint** (runs to 2028-11-26, scored once their outcomes are in), `rules` and `claude` each
+    pass only if **t ≥ 1.96**. That is 5% split over the two comparisons.
+  - The **12-month checkpoint** is a report only, with no decision.
+  - Secondary, reported only: 4-week direction, size scores for both horizons, and the average of `rules` and `claude`.
+- **Missing weeks** stay missing: no filling in, and a failed run leaves `FAILED.txt`.
+- **No changes after the start:** code, protocol and instruments stay fixed. A defect that forces a change goes here as a
+  dated amendment, with results before and after reported separately.
+- **If a forecaster passes,** the next step is designing demo trading for it (Phase 3), not real money.
+
+### Journal registration amendments (2026-12-02, before the start; nothing counted yet)
+- **Branch `claude/journal` instead of `journal`.** Scheduled-task sessions may only push to `claude/` branches by default.
+  They also need the repository added to the scheduled task itself (owner action). The first test run (2026-12-02)
+  did every step but couldn't push (403) for that reason, so nothing was recorded.
+- **Scoring ignores folders dated before 2026-12-06** (`journal.START`). That test run's instruction to write into
+  `journal/dryrun/` wasn't applied, so a pre-start folder could have reached `journal/forecasts/`.
+  The scheduled task's prompt now also treats any run before the start date as a test.
+- Measured from the test run: about 3 minutes and about $1.06 API-equivalent per run, using FRED and 13 web searches.
+- Scheduled task: `trig_018APBT1etVJTC2at6Vn8YBw`, Sundays 18:40 UTC, fresh session per run, environment `fx-fighter-kurumi`.
+- **Second test run (2026-12-02 18:36 UTC): full success**, after the owner attached the repository to the scheduled task
+  in the claude.ai scheduled-tasks page.
+  - It pushed commit `945e555` to `claude/journal`, writing only to `journal/dryrun/2026-12-02-test/`; all three files are valid.
+  - 11 web searches, about 2 minutes, about $0.76 API-equivalent.
+  - Its largest disagreement with the rules model was again USDJPY over 4 weeks: Claude 42% up, rules 57%.
+  - **Sunday 2026-12-06 18:40 UTC is the first counted forecast.**
