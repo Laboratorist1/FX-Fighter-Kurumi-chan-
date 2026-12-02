@@ -1,0 +1,227 @@
+{
+ "forecaster": "claude",
+ "date": "2026-12-02",
+ "note": "Sources: CNBC/Babypips/Investrade Nov 30 recaps, Kalshi/CME Fed odds, Nikkei Asia/Reuters on BoJ, FXEmpire/FXStreet Dec 2 FX, Iran International/Hellenic Shipping on oil, BusinessTech/ING on rand. Themes: Fed (Warsh) hike priced ~95%+ for Dec 9, payrolls Dec 4; dollar at 20-month high; USDJPY ~161 with intervention risk and BoJ hike expected Dec 17-18; Brent ~95 after -19% November amid ongoing Iran war; equities rebounding from weak November. Test run before registered start.",
+ "forecasts": {
+  "EURUSD": {
+   "1w": {
+    "p_up": 0.47,
+    "size": [
+     0.32,
+     0.4,
+     0.28
+    ],
+    "why": "Dollar at 20-month high on a priced Fed hike; mild momentum tilt, payrolls Dec 4 and FOMC Dec 9 in window"
+   },
+   "4w": {
+    "p_up": 0.47,
+    "size": [
+     0.32,
+     0.38,
+     0.3
+    ],
+    "why": "Fed hiking while ECB on hold keeps rate gap moving toward USD; small tilt only"
+   }
+  },
+  "USDJPY": {
+   "1w": {
+    "p_up": 0.47,
+    "size": [
+     0.33,
+     0.37,
+     0.3
+    ],
+    "why": "Near 161, above the 160 intervention line; downside tail from MoF action"
+   },
+   "4w": {
+    "p_up": 0.42,
+    "size": [
+     0.28,
+     0.37,
+     0.35
+    ],
+    "why": "BoJ hike Dec 17-18 near certain plus intervention risk; carry favours USD so tilt modest"
+   }
+  },
+  "USDCAD": {
+   "1w": {
+    "p_up": 0.51,
+    "size": [
+     0.33,
+     0.38,
+     0.29
+    ],
+    "why": "Dollar momentum vs BoC Dec 9; no strong edge"
+   },
+   "4w": {
+    "p_up": 0.5,
+    "size": [
+     0.33,
+     0.37,
+     0.3
+    ],
+    "why": "Oil swings cut both ways for CAD; stay neutral"
+   }
+  },
+  "USDZAR": {
+   "1w": {
+    "p_up": 0.49,
+    "size": [
+     0.28,
+     0.38,
+     0.34
+    ],
+    "why": "Rand sold off 3%+ in late Nov; ING sees room to rebound; high EM vol"
+   },
+   "4w": {
+    "p_up": 0.48,
+    "size": [
+     0.28,
+     0.38,
+     0.34
+    ],
+    "why": "SARB more hawkish than peers, high carry; slight rebound tilt"
+   }
+  },
+  "USDMXN": {
+   "1w": {
+    "p_up": 0.5,
+    "size": [
+     0.26,
+     0.38,
+     0.36
+    ],
+    "why": "High vol tercile after a 3% weekly jump; no direction edge"
+   },
+   "4w": {
+    "p_up": 0.49,
+    "size": [
+     0.27,
+     0.38,
+     0.35
+    ],
+    "why": "High carry vs a hawkish Fed; neutral"
+   }
+  },
+  "NAS100": {
+   "1w": {
+    "p_up": 0.53,
+    "size": [
+     0.25,
+     0.4,
+     0.35
+    ],
+    "why": "Rebound from a -3.9% November; hike priced, payrolls and FOMC are vol events"
+   },
+   "4w": {
+    "p_up": 0.54,
+    "size": [
+     0.26,
+     0.4,
+     0.34
+    ],
+    "why": "Equity drift and December seasonality, offset by rising yields; slight tilt up"
+   }
+  },
+  "JPN225": {
+   "1w": {
+    "p_up": 0.52,
+    "size": [
+     0.25,
+     0.4,
+     0.35
+    ],
+    "why": "Five-day rally led by chips; weak yen supportive"
+   },
+   "4w": {
+    "p_up": 0.52,
+    "size": [
+     0.25,
+     0.4,
+     0.35
+    ],
+    "why": "BoJ hike and possible yen rebound are headwinds; equity drift tailwind"
+   }
+  },
+  "Brent": {
+   "1w": {
+    "p_up": 0.5,
+    "size": [
+     0.22,
+     0.38,
+     0.4
+    ],
+    "why": "Iran war headlines (Hormuz mines, Saudi attacks) vs surplus talk; extreme vol"
+   },
+   "4w": {
+    "p_up": 0.5,
+    "size": [
+     0.18,
+     0.37,
+     0.45
+    ],
+    "why": "Fell ~19% in November with war still active; big moves likely, direction unclear"
+   }
+  },
+  "WTI": {
+   "1w": {
+    "p_up": 0.5,
+    "size": [
+     0.2,
+     0.38,
+     0.42
+    ],
+    "why": "Same drivers as Brent with lower cut points"
+   },
+   "4w": {
+    "p_up": 0.5,
+    "size": [
+     0.15,
+     0.35,
+     0.5
+    ],
+    "why": "WTI cut points narrower than recent realised moves"
+   }
+  },
+  "UST2Y": {
+   "1w": {
+    "p_up": 0.5,
+    "size": [
+     0.28,
+     0.38,
+     0.34
+    ],
+    "why": "Dec 9 hike fully priced; payrolls Dec 4 and the dot plot drive the move"
+   },
+   "4w": {
+    "p_up": 0.5,
+    "size": [
+     0.28,
+     0.38,
+     0.34
+    ],
+    "why": "Path after December hike uncertain; CPI and FOMC guidance in window"
+   }
+  },
+  "UST10Y": {
+   "1w": {
+    "p_up": 0.5,
+    "size": [
+     0.3,
+     0.38,
+     0.32
+    ],
+    "why": "10y near 4.93-5.0%; term premium and oil inflation risk two-sided"
+   },
+   "4w": {
+    "p_up": 0.5,
+    "size": [
+     0.3,
+     0.38,
+     0.32
+    ],
+    "why": "No strong edge; elevated but not extreme vol"
+   }
+  }
+ }
+}
