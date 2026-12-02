@@ -2,7 +2,8 @@
 
 Human-in-the-loop FX bot (Pepperstone via cTrader Open API). See [PLAN.md](PLAN.md).
 
-**Status:** strategy search stopped. No tested strategy passed the backtest gate. The infrastructure below works.
+**Status:** strategy search ended. 10 pre-registered strategies failed the backtest gate, the last one (dollar carry) on
+48 years of history. The infrastructure below works. See the trial log in PLAN.md.
 
 ## Run on the VPS (Python 3.10+)
 
@@ -25,4 +26,7 @@ python3 -m kurumi.test_backtest      # offline self-test: backtester + strategie
 python3 -m kurumi.backtest fetch 5   # download ~5 years of history for the 7 majors into data/ (read-only, paced)
 python3 -m kurumi.backtest           # run all strategies through the gate (or name some: ... backtest rsi_bb)
 python3 -m kurumi.rates              # download historical interest rates (FRED) for carry and the swap model
+python3 -m kurumi.longhist           # long history: Fed H.10 daily FX + rates from FRED, prints coverage
+python3 -m kurumi.longhist check     # compare H.10 with cTrader D1, print the broker's swap markup and commission per pair
+python3 -m kurumi.test_longhist      # offline self-test: dollar carry (trial 10) on synthetic data
 ```
