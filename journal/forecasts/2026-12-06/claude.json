@@ -1,0 +1,227 @@
+{
+ "forecaster": "claude",
+ "date": "2026-12-06",
+ "note": "Sources (web search 2026-12-06): Fox Business/investinglive (Nov payrolls -6k vs +90k, UR 4.0%); CNBC & Vantage (DXY 21-month high, 6th weekly gain, EURUSD ~1.083, USDJPY ~160.6-161); EnergyNow (Dec 4 settle Brent 91.63, WTI 83.15, inventories up, 2027 glut fears); Treasury reports (10Y ~5.02-5.04, 2Y ~4.80; FedWatch ~94% for 25bp hike Dec 9); Chip Dispatch/MarketScreener (Nasdaq -2.4%, Nikkei -2.7% to 59,945 on AI selloff); Japan Times/Nomura (yen past 160, BoJ hike to 1.5% Dec 17-18 ~90% priced, solo intervention risk); Admiral Markets/Kalkine (ECB hike to 2.75% Dec 17, BoC hike to 2.75% Dec 9); CPI Dec 10, PPI Dec 15, PCE Dec 23, next payrolls Jan 8. Banxico date not found. Themes: global tightening cycle against inflation, strong dollar, AI-valuation risk-off, oil oversupply, yen intervention risk. Direction kept near 50%; size tilted up for the event-heavy week.",
+ "forecasts": {
+  "EURUSD": {
+   "1w": {
+    "p_up": 0.49,
+    "size": [
+     0.3,
+     0.38,
+     0.32
+    ],
+    "why": "Dollar on 6-week winning streak; Fed hike ~94% priced, CPI Dec 10 adds two-way risk; low vol tercile but event-heavy week"
+   },
+   "4w": {
+    "p_up": 0.5,
+    "size": [
+     0.3,
+     0.38,
+     0.32
+    ],
+    "why": "ECB hike to 2.75% Dec 17 widely expected vs Fed hike priced; no clear edge"
+   }
+  },
+  "USDJPY": {
+   "1w": {
+    "p_up": 0.47,
+    "size": [
+     0.28,
+     0.38,
+     0.34
+    ],
+    "why": "Above 160 with MoF solo-intervention risk (Nomura sees tolerance before 165); intervention gives a large downside move"
+   },
+   "4w": {
+    "p_up": 0.45,
+    "size": [
+     0.27,
+     0.38,
+     0.35
+    ],
+    "why": "BoJ hike to 1.5% Dec 17-18 ~90% priced plus intervention risk skews mildly down; carry still supports"
+   }
+  },
+  "USDCAD": {
+   "1w": {
+    "p_up": 0.5,
+    "size": [
+     0.32,
+     0.37,
+     0.31
+    ],
+    "why": "BoC Dec 9 hike to 2.75% consensus, same day as Fed hike; offsetting"
+   },
+   "4w": {
+    "p_up": 0.5,
+    "size": [
+     0.32,
+     0.37,
+     0.31
+    ],
+    "why": "Both central banks tightening; oil softness mildly CAD-negative vs dollar momentum fading; neutral"
+   }
+  },
+  "USDZAR": {
+   "1w": {
+    "p_up": 0.5,
+    "size": [
+     0.3,
+     0.37,
+     0.33
+    ],
+    "why": "Rand weakened ~6% in a month; high carry vs AI risk-off and Fed/CPI risk; neutral"
+   },
+   "4w": {
+    "p_up": 0.5,
+    "size": [
+     0.3,
+     0.37,
+     0.33
+    ],
+    "why": "Mean reversion after sharp rand selloff vs ongoing dollar strength; neutral"
+   }
+  },
+  "USDMXN": {
+   "1w": {
+    "p_up": 0.5,
+    "size": [
+     0.28,
+     0.38,
+     0.34
+    ],
+    "why": "High vol tercile after +3% week; risk sentiment fragile after AI selloff; neutral direction"
+   },
+   "4w": {
+    "p_up": 0.5,
+    "size": [
+     0.3,
+     0.37,
+     0.33
+    ],
+    "why": "Carry supports peso but tightening Fed; neutral"
+   }
+  },
+  "NAS100": {
+   "1w": {
+    "p_up": 0.52,
+    "size": [
+     0.25,
+     0.38,
+     0.37
+    ],
+    "why": "After -2.4% Friday AI selloff (OpenAI revenue miss reports, Nvidia -7.8%); slight positive drift, high vol plus Fed/CPI week"
+   },
+   "4w": {
+    "p_up": 0.54,
+    "size": [
+     0.27,
+     0.38,
+     0.35
+    ],
+    "why": "Usual upward drift, but hiking Fed and AI-valuation doubts limit confidence"
+   }
+  },
+  "JPN225": {
+   "1w": {
+    "p_up": 0.51,
+    "size": [
+     0.27,
+     0.38,
+     0.35
+    ],
+    "why": "Fell 2.7% Friday on AI chip selloff; high vol; weak yen supportive"
+   },
+   "4w": {
+    "p_up": 0.53,
+    "size": [
+     0.28,
+     0.38,
+     0.34
+    ],
+    "why": "Drift positive; BoJ hike and possible yen rebound are headwinds"
+   }
+  },
+  "Brent": {
+   "1w": {
+    "p_up": 0.48,
+    "size": [
+     0.28,
+     0.37,
+     0.35
+    ],
+    "why": "Glut fears for 2027, US crude stocks +3.3mb, weak jobs; settled ~$91.6 Friday; high vol"
+   },
+   "4w": {
+    "p_up": 0.47,
+    "size": [
+     0.3,
+     0.37,
+     0.33
+    ],
+    "why": "Oversupply narrative and softer demand outlook; geopolitical upside tail keeps it near 50%"
+   }
+  },
+  "WTI": {
+   "1w": {
+    "p_up": 0.48,
+    "size": [
+     0.28,
+     0.37,
+     0.35
+    ],
+    "why": "Same oversupply drivers; WTI ~$83.15 Friday; high vol"
+   },
+   "4w": {
+    "p_up": 0.47,
+    "size": [
+     0.3,
+     0.37,
+     0.33
+    ],
+    "why": "Oversupply narrative; modest downside lean"
+   }
+  },
+  "UST2Y": {
+   "1w": {
+    "p_up": 0.5,
+    "size": [
+     0.25,
+     0.38,
+     0.37
+    ],
+    "why": "Fed hike largely priced; CPI Dec 10 and dot plot drive a sizable move either way; high vol tercile"
+   },
+   "4w": {
+    "p_up": 0.51,
+    "size": [
+     0.27,
+     0.38,
+     0.35
+    ],
+    "why": "Weak payrolls (-6k) may temper hiking path vs rising inflation; near neutral"
+   }
+  },
+  "UST10Y": {
+   "1w": {
+    "p_up": 0.5,
+    "size": [
+     0.29,
+     0.38,
+     0.33
+    ],
+    "why": "10Y ~5.02-5.04% after payrolls; Fed/CPI week, two-way risk"
+   },
+   "4w": {
+    "p_up": 0.5,
+    "size": [
+     0.3,
+     0.38,
+     0.32
+    ],
+    "why": "No strong edge; hiking cycle vs growth scare"
+   }
+  }
+ }
+}
