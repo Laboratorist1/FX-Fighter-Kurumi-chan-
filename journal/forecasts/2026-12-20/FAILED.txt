@@ -1,0 +1,13 @@
+Run 2026-12-20 (scheduled weekly run) - partial failure.
+
+Step 1 (fetch) FAILED: fred.stlouisfed.org returned HTTP 403 Forbidden (server: AkamaiGHost) for the FRED
+fredgraph.csv endpoint. On the first attempt DEXUSEU downloaded and the next series (DEXJPUS) got 403; a retry
+about 2 minutes later got 403 on every series. The block comes from FRED's CDN, not the session proxy. No code was changed.
+Step 2 (snapshot) FAILED: no data in data/journal/ (FileNotFoundError NFCI.csv), so there is no snapshot.md.
+Steps 3-5 done: web research done; claude.json written and validated ("valid"). Size classes refer to the
+2026-12-13 snapshot's cut points, since this week's could not be computed.
+Step 6 (rules) PARTIAL: baseline.json written; rules.json not written (FileNotFoundError NFCI.csv).
+Step 7 (score) FAILED: FileNotFoundError data/journal/DEXJPUS.csv; the traceback is saved in score.txt.
+To finish later: once FRED is reachable, `python3 -m kurumi.journal fetch` and
+`python3 -m kurumi.journal rules 2026-12-20` can rebuild rules.json from data public by this date. That is the
+owner's decision, because the rules file would then be committed after the outcome window opens.

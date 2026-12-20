@@ -1,0 +1,18 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 203, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/user/FX-Fighter-Kurumi-chan-/kurumi/journal.py", line 422, in <module>
+    main(sys.argv[1:])
+    ~~~~^^^^^^^^^^^^^^
+  File "/home/user/FX-Fighter-Kurumi-chan-/kurumi/journal.py", line 410, in main
+    res = score()
+  File "/home/user/FX-Fighter-Kurumi-chan-/kurumi/journal.py", line 358, in score
+    move, cuts = outcome(sym, day, days), cut_points(sym, day, days)
+                 ~~~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/FX-Fighter-Kurumi-chan-/kurumi/journal.py", line 91, in outcome
+    ds, vs = series(sid)
+             ~~~~~~^^^^^
+  File "/home/user/FX-Fighter-Kurumi-chan-/kurumi/journal.py", line 66, in series
+    with open(f"{DATA}/{sid}.csv") as f:
+         ~~~~^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'data/journal/DEXJPUS.csv'
